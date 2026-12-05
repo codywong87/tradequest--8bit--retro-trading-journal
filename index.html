@@ -1255,7 +1255,19 @@
     document.getElementById('tabSold').addEventListener('click', function() { switchTab('Sold'); });
     document.getElementById('viewAllHoldBtn').addEventListener('click', function() { switchTab('Hold'); });
 
-    document.getElementById('stockInput').addEventListener('input', function(e) { handleStockSearch(e.target.value); });
+    var stockInputEl = document.getElementById('stockInput');
+    var acListEl = document.getElementById('acList');
+
+    stockInputEl.addEventListener('input', function(e) { handleStockSearch(e.target.value); });
+    stockInputEl.addEventListener('blur', function() {
+      setTimeout(function() { acListEl.classList.remove('open'); }, 150);
+    });
+    stockInputEl.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') { acListEl.classList.remove('open'); }
+    });
+    document.getElementById('buyPrice').addEventListener('focus', function() { acListEl.classList.remove('open'); });
+    document.getElementById('buyShares').addEventListener('focus', function() { acListEl.classList.remove('open'); });
+
     document.addEventListener('click', function(e) {
       if (!e.target.closest('.field-group')) document.getElementById('acList').classList.remove('open');
     });
