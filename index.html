@@ -61,7 +61,6 @@
       );
     }
 
-    
     .app-shell {
       max-width: 480px;
       margin: 0 auto;
@@ -268,7 +267,7 @@
     .val-pos { color: var(--pastel-mint-dark); }
     .val-neg { color: var(--pastel-pink-dark); }
 
-        .tab-row {
+    .tab-row {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
@@ -605,8 +604,7 @@
         <span>SOLD LOG</span>
         <span id="soldCountBadge" class="tab-count">0</span>
       </button>
-            <button id="tabMonth" class="tab-btn month" type="button">MONTHLY</button>
-
+      <button id="tabMonth" class="tab-btn month" type="button">MONTHLY</button>
     </div>
 
     <section id="viewBuy">
@@ -688,7 +686,7 @@
       </div>
     </section>
 
-        <section id="viewMonth" class="hidden">
+    <section id="viewMonth" class="hidden">
       <div class="panel-card">
         <div class="panel-header">
           <h2 class="panel-title">MONTHLY P&amp;L</h2>
@@ -697,7 +695,6 @@
         <div id="monthlyList"></div>
       </div>
     </section>
-
   </div>
 
   <div id="sellModal" class="modal-backdrop">
@@ -839,8 +836,6 @@
             lastLevel: parsed.lastLevel || 1,
             startMonth: parsed.startMonth || ''
           };
-
-          };
         }
       } catch (e) {}
     }
@@ -911,7 +906,7 @@
     }
 
     function updateDashboard(checkLevelDelta) {
-            var combinedSold = getCombinedSoldLog();
+      var combinedSold = getCombinedSoldLog();
       var totalCostClosed = 0;
       var totalProceedsClosed = 0;
       var wins = 0;
@@ -935,8 +930,6 @@
       var totalReturnPct = totalCostClosed > 0 ? (realizedPnl / totalCostClosed) * 100 : 0;
       var winRate = combinedSold.length > 0 ? Math.round((wins / combinedSold.length) * 100) : 0;
 
-      
-
       var level = totalReturnPct >= 0 ? Math.floor(totalReturnPct / 30) + 1 : 1;
       var rankName = RANKS[Math.min(level - 1, RANKS.length - 1)];
       var currentThreshold = (level - 1) * 30;
@@ -956,8 +949,7 @@
       document.getElementById('kpiWin').textContent = winRate + '%';
       document.getElementById('kpiHold').textContent = state.holdings.length;
       document.getElementById('holdCountBadge').textContent = state.holdings.length;
-      document.getElementById('soldCountBadge').textContent = getCombinedSoldLog().length;
-
+      document.getElementById('soldCountBadge').textContent = combinedSold.length;
 
       document.getElementById('levelCard').classList.toggle('negative', totalReturnPct < 0);
       document.getElementById('levelTitle').textContent = 'LV.' + level + ' ' + rankName;
@@ -980,7 +972,7 @@
       saveState();
     }
 
-            function buildHoldCard(h) {
+    function buildHoldCard(h) {
       var total = (h.buyPrice * h.shares).toFixed(2);
       var dateLine = h.buyDate
         ? '<br><span class="item-date">BOUGHT: ' + h.buyDate + '</span>'
@@ -1003,8 +995,7 @@
       );
     }
 
-
-                function parseDayMs(dateStr) {
+    function parseDayMs(dateStr) {
       if (!dateStr) return null;
       var parts = String(dateStr).slice(0, 10).split('-');
       if (parts.length !== 3) return null;
@@ -1089,7 +1080,7 @@
       return grouped;
     }
 
-        var MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
     function formatMonthLabel(ym) {
       var parts = ym.split('-');
@@ -1171,7 +1162,6 @@
 
       var months = buildMonthSequence(startYm, maxYm);
       var html = '';
-      // Show Month 1 at the top (or reverse loop if you prefer newest month first)
       for (var k = 0; k < months.length; k++) {
         var ym = months[k];
         var b = buckets[ym] || { cost: 0, proceeds: 0, trades: 0 };
@@ -1200,7 +1190,6 @@
 
       monthlyListEl.innerHTML = html;
     }
-
 
     function renderLists() {
       var recentHoldEl = document.getElementById('recentHoldList');
@@ -1241,7 +1230,8 @@
           var pnl = sellTot - buyTot;
           var pct = buyTot > 0 ? (pnl / buyTot) * 100 : 0;
           var isGain = pnl >= 0;
-                              var dateParts = [];
+
+          var dateParts = [];
           if (s.buyDate) dateParts.push('BUY: ' + s.buyDate);
           if (s.soldDate) dateParts.push('SOLD: ' + s.soldDate);
           var soldDateLine = dateParts.length
@@ -1258,21 +1248,18 @@
               '</div>' +
               '<div class="item-meta">' +
                 s.shares + ' sh - BUY $' + Number(s.buyPrice).toFixed(2) + ' to SELL $' + Number(s.sellPrice).toFixed(2) + '<br>' +
-                  'P&amp;L: <strong class="' + (pnl >= 0 ? 'pnl-pos' : 'pnl-neg') + '">' + (pnl >= 0 ? '+$' : '-$') + Math.abs(pnl).toFixed(2) + '</strong>' +
+                'P&amp;L: <strong class="' + (pnl >= 0 ? 'pnl-pos' : 'pnl-neg') + '">' + (pnl >= 0 ? '+$' : '-$') + Math.abs(pnl).toFixed(2) + '</strong>' +
                 soldDateLine +
               '</div>' +
               '<div class="item-actions">' +
                 '<button class="sm-btn del" type="button" onclick="deleteSold(\'' + s.id + '\')">DELETE</button>' +
               '</div>' +
             '</div>';
-
-
-
         }
         soldListEl.innerHTML = soldHtml;
       }
+
       renderMonthlyStats();
-    }
     }
 
     function updateBuyTotal() {
@@ -1348,64 +1335,62 @@
     }
 
     function addBuyEntry() {
-  var symbol = document.getElementById('stockInput').value.trim().toUpperCase();
-  var buyPrice = parseFloat(document.getElementById('buyPrice').value);
-  var shares = parseFloat(document.getElementById('buyShares').value);
-  var setup = document.getElementById('buySetup').value;
-  var buyDate = document.getElementById('buyDate').value;
+      var symbol = document.getElementById('stockInput').value.trim().toUpperCase();
+      var buyPrice = parseFloat(document.getElementById('buyPrice').value);
+      var shares = parseFloat(document.getElementById('buyShares').value);
+      var setup = document.getElementById('buySetup').value;
+      var buyDate = document.getElementById('buyDate').value;
 
-  if (!symbol || isNaN(buyPrice) || buyPrice <= 0 || isNaN(shares) || shares <= 0) {
-    showToast('ENTER STOCK, PRICE & SHARES!');
-    return;
-  }
+      if (!symbol || isNaN(buyPrice) || buyPrice <= 0 || isNaN(shares) || shares <= 0) {
+        showToast('ENTER STOCK, PRICE & SHARES!');
+        return;
+      }
 
-  var existingIndex = -1;
-  for (var i = 0; i < state.holdings.length; i++) {
-    if (state.holdings[i].symbol.trim().toUpperCase() === symbol) {
-      existingIndex = i;
-      break;
+      var existingIndex = -1;
+      for (var i = 0; i < state.holdings.length; i++) {
+        if (state.holdings[i].symbol.trim().toUpperCase() === symbol) {
+          existingIndex = i;
+          break;
+        }
+      }
+
+      if (existingIndex !== -1) {
+        var existing = state.holdings[existingIndex];
+        var oldShares = Number(existing.shares) || 0;
+        var oldPrice = Number(existing.buyPrice) || 0;
+        var totalShares = Number((oldShares + shares).toFixed(6));
+        var avgPrice = totalShares > 0
+          ? ((oldShares * oldPrice) + (shares * buyPrice)) / totalShares
+          : buyPrice;
+
+        existing.symbol = symbol;
+        existing.shares = totalShares;
+        existing.buyPrice = avgPrice;
+        existing.setup = setup || existing.setup || 'SWING';
+        if (buyDate) existing.buyDate = buyDate;
+
+        state.holdings.splice(existingIndex, 1);
+        state.holdings.unshift(existing);
+      } else {
+        state.holdings.unshift({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+          symbol: symbol,
+          buyPrice: buyPrice,
+          shares: shares,
+          setup: setup,
+          buyDate: buyDate
+        });
+      }
+
+      document.getElementById('stockInput').value = '';
+      document.getElementById('buyPrice').value = '';
+      document.getElementById('buyShares').value = '';
+      updateBuyTotal();
+      playTone('buy');
+      updateDashboard(false);
+      renderLists();
+      showToast('MERGED / BOUGHT ' + shares + ' ' + symbol + ' @ $' + buyPrice.toFixed(2));
     }
-  }
-
-  if (existingIndex !== -1) {
-    var existing = state.holdings[existingIndex];
-    var oldShares = Number(existing.shares) || 0;
-    var oldPrice = Number(existing.buyPrice) || 0;
-    var totalShares = Number((oldShares + shares).toFixed(6));
-    var avgPrice = totalShares > 0
-      ? ((oldShares * oldPrice) + (shares * buyPrice)) / totalShares
-      : buyPrice;
-
-    existing.symbol = symbol;
-    existing.shares = totalShares;
-    existing.buyPrice = avgPrice;
-    existing.setup = setup || existing.setup || 'SWING';
-    if (buyDate) existing.buyDate = buyDate;
-
-    // Move updated holding to the top so it's easy to spot
-    state.holdings.splice(existingIndex, 1);
-    state.holdings.unshift(existing);
-  } else {
-    state.holdings.unshift({
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-      symbol: symbol,
-      buyPrice: buyPrice,
-      shares: shares,
-      setup: setup,
-      buyDate: buyDate
-    });
-  }
-
-  document.getElementById('stockInput').value = '';
-  document.getElementById('buyPrice').value = '';
-  document.getElementById('buyShares').value = '';
-  updateBuyTotal();
-  playTone('buy');
-  updateDashboard(false);
-  renderLists();
-  showToast('MERGED / BOUGHT ' + shares + ' ' + symbol + ' @ $' + buyPrice.toFixed(2));
-}
-
 
     window.openSellModal = function(id) {
       var item = null;
@@ -1464,6 +1449,7 @@
         buyPrice: item.buyPrice,
         sellPrice: sellPrice,
         shares: sellShares,
+        buyDate: item.buyDate || '',
         soldDate: new Date().toISOString().slice(0, 10)
       });
 
@@ -1494,7 +1480,7 @@
       renderLists();
     };
 
-        function switchTab(tab) {
+    function switchTab(tab) {
       playTone('tab');
       var names = ['Buy', 'Hold', 'Sold', 'Month'];
       for (var i = 0; i < names.length; i++) {
@@ -1503,7 +1489,6 @@
         document.getElementById('view' + name).classList.toggle('hidden', name !== tab);
       }
     }
-
 
     function updateOnlineStatus() {
       var dot = document.getElementById('netDot');
