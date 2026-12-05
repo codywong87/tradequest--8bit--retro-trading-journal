@@ -943,8 +943,9 @@
       saveState();
     }
 
-    function buildHoldCard(h) {
+        function buildHoldCard(h) {
       var total = (h.buyPrice * h.shares).toFixed(2);
+      var dateLine = h.buyDate ? '<br>BOUGHT: ' + h.buyDate : '';
       return (
         '<div class="item-card">' +
           '<div class="item-top">' +
@@ -953,6 +954,7 @@
           '</div>' +
           '<div class="item-meta">' +
             h.shares + ' sh @ $' + Number(h.buyPrice).toFixed(2) + ' - TOTAL: <strong>$' + total + '</strong>' +
+            dateLine +
           '</div>' +
           '<div class="item-actions">' +
             '<button class="sm-btn sell" type="button" onclick="openSellModal(\'' + h.id + '\')">SELL / CLOSE</button>' +
@@ -962,7 +964,7 @@
       );
     }
 
-        function getCombinedSoldLog() {
+            function getCombinedSoldLog() {
       var grouped = [];
       var indexByKey = {};
 
@@ -982,7 +984,9 @@
             buyPrice: buyP,
             sellPrice: sellP,
             shares: sh,
-            totalBuyCost: buyP * sh
+            totalBuyCost: buyP * sh,
+            buyDate: s.buyDate || '',
+            soldDate: s.soldDate || ''
           });
         } else {
           var g = grouped[indexByKey[key]];
@@ -991,11 +995,14 @@
           g.shares = newShares;
           g.totalBuyCost = newTotalCost;
           g.buyPrice = newShares > 0 ? newTotalCost / newShares : buyP;
+          if (s.buyDate && (!g.buyDate || s.buyDate < g.buyDate)) g.buyDate = s.buyDate;
+          if (s.soldDate && (!g.soldDate || s.soldDate > g.soldDate)) g.soldDate = s.soldDate;
         }
       }
 
       return grouped;
     }
+
 
     function renderLists() {
       var recentHoldEl = document.getElementById('recentHoldList');
@@ -1036,6 +1043,11 @@
           var pnl = sellTot - buyTot;
           var pct = buyTot > 0 ? (pnl / buyTot) * 100 : 0;
           var isGain = pnl >= 0;
+                    var dateParts = [];
+          if (s.buyDate) dateParts.push('BUY: ' + s.buyDate);
+          if (s.soldDate) dateParts.push('SOLD: ' + s.soldDate);
+          var soldDateLine = dateParts.length ? '<br>' + dateParts.join(' | ') : '';
+
           soldHtml +=
             '<div class="item-card">' +
               '<div class="item-top">' +
@@ -1047,11 +1059,14 @@
               '<div class="item-meta">' +
                 s.shares + ' sh - BUY $' + Number(s.buyPrice).toFixed(2) + ' to SELL $' + Number(s.sellPrice).toFixed(2) + '<br>' +
                 'P&amp;L: <strong>' + (pnl >= 0 ? '+$' : '-$') + Math.abs(pnl).toFixed(2) + '</strong>' +
+                soldDateLine +
               '</div>' +
               '<div class="item-actions">' +
                 '<button class="sm-btn del" type="button" onclick="deleteSold(\'' + s.id + '\')">DELETE</button>' +
               '</div>' +
             '</div>';
+
+
         }
         soldListEl.innerHTML = soldHtml;
       }
