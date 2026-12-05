@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>TradeQuest 8-Bit - Pastel Retro Stock Journal</title>
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#b8f2d8" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root {
+--bg-main: #ffffff;
+--bg-card: #ffffff;
+--ink: #1e1b2e;
+--ink-muted: #5c5770;
+--pastel-mint: #b8f2d8;
+--pastel-mint-dark: #157a52;
+--pastel-lavender: #dcd6f7;
+--pastel-lavender-dark: #4a3f8c;
+--pastel-peach: #ffd6ba;
+--pastel-peach-dark: #9c4a1a;
+--pastel-pink: #ffc8dd;
+--pastel-pink-dark: #a61c4c;
+--pastel-lemon: #fff3b0;
+--pastel-sky: #e2ece9;
+--panel-recent-bg: #f6f4ff;
+--recent-item-bg: #fcfbff;
+}
+
+* {
+box-sizing: border-box;
+-webkit-tap-highlight-color: transparent;
+}
+
+body {
+margin: 0;
+padding: 0;
+background-color: var(--bg-main);
+color: var(--ink);
+font-family: 'VT323', monospace;
+font-size: 20px;
+line-height: 1.3;
+min-height: 100vh;
+}
+
+body.grid-on {
+background-image:
+linear-gradient(to right, rgba(30, 27, 46, 0.05) 1px, transparent 1px),
+linear-gradient(to bottom, rgba(30, 27, 46, 0.05) 1px, transparent 1px);
+background-size: 16px 16px;
+}
+
+.app-shell {
+max-width: 480px;
+margin: 0 auto;
+padding: 12px 12px 40px;
+}
+
+.top-bar {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 6px;
+margin-bottom: 10px;
+flex-wrap: wrap;
+}
+
+.pill-status {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+background: var(--pastel-mint);
+border: 2px solid var(--ink);
+border-radius: 999px;
+padding: 4px 10px;
+font-family: 'Press Start 2P', monospace;
+font-size: 8px;
+box-shadow: 2px 2px 0 var(--ink);
+}
+
+.status-dot {
+width: 8px;
+height: 8px;
+border-radius: 50%;
+background: var(--pastel-mint-dark);
+}
+
+.status-dot.offline { background: var(--pastel-peach-dark); }
+
+.top-actions { display: flex; gap: 6px; }
+
+.mini-btn {
+font-family: 'Press Start 2P', monospace;
+font-size: 8px;
+padding: 6px 8px;
+border: 2px solid var(--ink);
+border-radius: 8px;
+background: #ffffff;
+color: var(--ink);
+cursor: pointer;
+box-shadow: 2px 2px 0 var(--ink);
+}
+
+.mini-btn:active {
+transform: translate(2px, 2px);
+box-shadow: none;
+}
+
+.mini-btn.sfx { background: var(--pastel-sky); }
+.mini-btn.grid { background: var(--pastel-lavender); }
+.mini-btn.mem { background: var(--pastel-lemon); }
+
+.hero-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 8px;
+margin-bottom: 12px;
+}
+
+.brand-block { flex: 1; min-width: 0; }
+
+.brand-title {
+display: flex;
+align-items: center;
+flex-wrap: wrap;
+gap: 6px;
+font-family: 'Press Start 2P', monospace;
+font-size: 13px;
+margin: 0 0 4px;
+}
+
+.badge-8bit {
+background: var(--pastel-lavender);
+border: 2px solid var(--ink);
+border-radius: 6px;
+padding: 3px 6px;
+font-size: 8px;
+box-shadow: 2px 2px 0 var(--ink);
+}
+
+.brand-sub { font-size: 15px; color: var(--ink-muted); }
+
+.level-cluster {
+display: flex;
+align-items: center;
+gap: 6px;
+flex-shrink: 0;
+}
+
+.hero-sprite-box {
+width: 58px;
+height: 58px;
+background: #ffffff;
+border: 2.5px solid var(--ink);
+border-radius: 12px;
+box-shadow: 3px 3px 0 var(--ink);
+display: flex;
+align-items: center;
+justify-content: center;
+position: relative;
+}
+
+.hero-sprite-box.bobbing svg {
+animation: heroIdle 1.1s steps(2, end) infinite;
+}
+
+@keyframes heroIdle {
+0%, 100% { transform: translateY(0px); }
+50% { transform: translateY(-2px); }
+}
+
+.weapon-tag {
+position: absolute;
+bottom: -7px;
+left: 50%;
+transform: translateX(-50%);
+background: var(--ink);
+color: #ffffff;
+font-family: 'Press Start 2P', monospace;
+font-size: 6px;
+padding: 2px 4px;
+border-radius: 4px;
+white-space: nowrap;
+}
+
+.level-card {
+background: var(--pastel-lemon);
+border: 2.5px solid var(--ink);
+border-radius: 12px;
+padding: 7px 9px;
+box-shadow: 3px 3px 0 var(--ink);
+min-width: 132px;
+}
+
+.level-card.negative { background: var(--pastel-pink); }
+
+.level-title {
+font-family: 'Press Start 2P', monospace;
+font-size: 8px;
+margin-bottom: 5px;
+text-align: center;
+}
+
+.xp-track {
+width: 100%;
+height: 9px;
+background: #ffffff;
+border: 2px solid var(--ink);
+border-radius: 999px;
+overflow: hidden;
+margin-bottom: 4px;
+}
+
+.xp-fill {
+height: 100%;
+width: 0%;
+background: var(--pastel-mint-dark);
+transition: width 0.35s ease;
+}
+
+.level-sub {
+font-family: 'Press Start 2P', monospace;
+font-size: 6.5px;
+text-align: center;
+}
+
+.kpi-grid {
+display: grid;
+grid-template-columns: repeat(4, 1fr);
+gap: 7px;
+margin-bottom: 12px;
+}
+
+.kpi-box {
+border: 2.5px solid var(--ink);
+border-radius: 12px;
+padding: 8px 4px;
+text-align: center;
+box-shadow: 3px 3px 0 var(--ink);
+}
+
+.kpi-box.mint { background: var(--pastel-mint); }
+.kpi-box.sky { background: var(--pastel-sky); }
+.kpi-box.lemon { background: var(--pastel-lemon); }
+.kpi-box.lav { background: var(--pastel-lavender); }
+
+.kpi-label {
+font-family: 'Press Start 2P', monospace;
+font-size: 6.5px;
+line-height: 1.35;
+margin-bottom: 5px;
+}
+
+.kpi-val { font-family: 'Press Start 2P', monospace; font-size: 9.5px; }
+.val-pos { color: var(--pastel-mint-dark); }
+.val-neg { color: var(--pastel-pink-dark); }
+
+.tab-row {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+gap: 8px;
+margin-bottom: 12px;
+}
+
+.tab-btn {
+font-family: 'Press Start 2P', monospace;
+font-size: 8.5px;
+padding: 11px 6px;
+border: 2.5px solid var(--ink);
+border-radius: 12px;
+cursor: pointer;
+color: var(--ink);
+box-shadow: 2px 2px 0 var(--ink);
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 5px;
+}
+
+.tab-btn.buy { background: var(--pastel-mint); }
+.tab-btn.hold { background: var(--pastel-lavender); }
+.tab-btn.sold { background: var(--pastel-peach); }
+
+.tab-btn.active {
+transform: translate(-1px, -2px);
+box-shadow: 4px 5px 0 var(--ink);
+}
+
+.tab-count {
+background: #ffffff;
+border: 1.5px solid var(--ink);
+border-radius: 5px;
+padding: 1px 4px;
+font-size: 7.5px;
+}
+
+.panel-card {
+background: var(--bg-card);
+border: 3px solid var(--ink);
+border-radius: 16px;
+padding: 14px;
+box-shadow: 4px 4px 0 var(--ink);
+margin-bottom: 14px;
+}
+
+.panel-card.recent-panel {
+background: var(--panel-recent-bg);
+}
+
+.panel-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 8px;
+margin-bottom: 12px;
+}
+
+.panel-title { font-family: 'Press Start 2P', monospace; font-size: 9.5px; margin: 0; }
+
+.pill-tag {
+font-family: 'Press Start 2P', monospace;
+font-size: 6.5px;
+background: var(--pastel-sky);
+border: 2px solid var(--ink);
+border-radius: 999px;
+padding: 4px 8px;
+}
+
+.field-group { margin-bottom: 12px; position: relative; }
+
+.field-label {
+display: block;
+font-family: 'Press Start 2P', monospace;
+font-size: 7.5px;
+margin-bottom: 6px;
+}
+
+.retro-input, .retro-select {
+width: 100%;
+padding: 11px 12px;
+font-family: 'VT323', monospace;
+font-size: 22px;
+color: var(--ink);
+background: #ffffff;
+border: 2.5px solid var(--ink);
+border-radius: 12px;
+outline: none;
+}
+
+.helper-hint { font-size: 15px; color: var(--ink-muted); margin-top: 4px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.ac-list {
+position: absolute;
+left: 0;
+right: 0;
+top: 100%;
+z-index: 30;
+background: #ffffff;
+border: 2.5px solid var(--ink);
+border-radius: 12px;
+box-shadow: 4px 4px 0 var(--ink);
+max-height: 210px;
+overflow-y: auto;
+margin-top: 4px;
+display: none;
+}
+
+.ac-list.open { display: block; }
+
+.ac-item {
+padding: 8px 12px;
+border-bottom: 1.5px solid rgba(30, 27, 46, 0.12);
+cursor: pointer;
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 8px;
+}
+
+.ac-item:hover { background: var(--pastel-mint); }
+.ac-ticker { font-family: 'Press Start 2P', monospace; font-size: 9px; }
+.ac-name { font-size: 17px; color: var(--ink-muted); text-align: right; }
+
+.total-banner {
+display: flex;
+justify-content: space-between;
+align-items: center;
+background: var(--pastel-mint);
+border: 2.5px solid var(--ink);
+border-radius: 12px;
+padding: 10px 12px;
+margin-bottom: 12px;
+}
+
+.total-banner.peach { background: var(--pastel-peach); }
+.total-banner.pink { background: var(--pastel-pink); }
+.total-label { font-family: 'Press Start 2P', monospace; font-size: 8px; }
+.total-amount { font-family: 'Press Start 2P', monospace; font-size: 12px; color: var(--pastel-mint-dark); }
+.total-amount.loss { color: var(--pastel-pink-dark); }
+
+.cta-btn {
+width: 100%;
+padding: 13px 12px;
+font-family: 'Press Start 2P', monospace;
+font-size: 9.5px;
+color: var(--ink);
+background: var(--pastel-mint);
+border: 2.5px solid var(--ink);
+border-radius: 12px;
+box-shadow: 3px 3px 0 var(--ink);
+cursor: pointer;
+}
+
+.cta-btn.peach { background: var(--pastel-peach); }
+.cta-btn.lav { background: var(--pastel-lavender); }
+.cta-btn.pink { background: var(--pastel-pink); }
+
+.item-card {
+border: 2.5px solid var(--ink);
+border-radius: 12px;
+padding: 10px 12px;
+margin-bottom: 10px;
+background: var(--recent-item-bg);
+box-shadow: 3px 3px 0 var(--ink);
+}
+
+.item-top {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 8px;
+margin-bottom: 6px;
+}
+
+.item-ticker { font-family: 'Press Start 2P', monospace; font-size: 10px; }
+
+.item-badge {
+font-family: 'Press Start 2P', monospace;
+font-size: 7.5px;
+padding: 4px 7px;
+border: 2px solid var(--ink);
+border-radius: 8px;
+}
+
+.badge-gain { background: var(--pastel-mint); color: var(--pastel-mint-dark); }
+.badge-loss { background: var(--pastel-pink); color: var(--pastel-pink-dark); }
+.badge-setup { background: var(--pastel-lavender); color: var(--pastel-lavender-dark); }
+
+.item-meta { font-size: 18px; color: var(--ink-muted); margin-bottom: 8px; }
+.item-actions { display: flex; gap: 8px; }
+
+.sm-btn {
+font-family: 'Press Start 2P', monospace;
+font-size: 7.5px;
+padding: 7px 10px;
+border: 2px solid var(--ink);
+border-radius: 8px;
+cursor: pointer;
+box-shadow: 2px 2px 0 var(--ink);
+}
+
+.sm-btn.sell { background: var(--pastel-peach); }
+.sm-btn.del { background: #ffffff; }
+
+.toast {
+position: fixed;
+left: 50%;
+bottom: 18px;
+transform: translateX(-50%) translateY(120%);
+background: var(--pastel-lemon);
+border: 3px solid var(--ink);
+border-radius: 12px;
+padding: 10px 14px;
+font-family: 'Press Start 2P', monospace;
+font-size: 8px;
+line-height: 1.5;
+box-shadow: 4px 4px 0 var(--ink);
+z-index: 60;
+max-width: 92vw;
+text-align: center;
+transition: transform 0.25s ease;
+}
+
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.levelup { background: var(--pastel-mint); }
+.toast.leveldown { background: var(--pastel-pink); }
+
+.modal-backdrop {
+position: fixed;
+inset: 0;
+background: rgba(30, 27, 46, 0.45);
+display: none;
+align-items: center;
+justify-content: center;
+padding: 16px;
+z-index: 50;
+}
+
+.modal-backdrop.open { display: flex; }
+
+.modal-box {
+width: 100%;
+max-width: 420px;
+background: #ffffff;
+border: 3px solid var(--ink);
+border-radius: 16px;
+padding: 16px;
+box-shadow: 5px 5px 0 var(--ink);
+}
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body class="grid-on">
+<div class="app-shell">
+<div class="top-bar">
+<div class="pill-status">
+<span id="netDot" class="status-dot"></span>
+<span id="netText">CART: ONLINE</span>
+</div>
+<div class="top-actions">
+<button id="sfxBtn" class="mini-btn sfx" type="button">SFX:ON</button>
+<button id="gridBtn" class="mini-btn grid" type="button">GRID</button>
+<button id="memBtn" class="mini-btn mem" type="button">MEM</button>
+</div>
+</div>
+
+<div class="hero-header">
+<div class="brand-block">
+<h1 class="brand-title">
+<span>TRADEQUEST</span>
+<span class="badge-8bit">8-BIT</span>
+</h1>
+<div class="brand-sub">PASTEL OFFLINE STOCK JOURNAL</div>
+</div>
+
+<div class="level-cluster">
+<div id="heroSpriteBox" class="hero-sprite-box bobbing">
+<div id="heroSvgContainer"></div>
+<span id="weaponTag" class="weapon-tag">DAGGER</span>
+</div>
+
+<div id="levelCard" class="level-card">
+<div id="levelTitle" class="level-title">LV.1 NOVICE</div>
+<div class="xp-track">
+<div id="xpFill" class="xp-fill"></div>
+</div>
+<div id="levelSub" class="level-sub">+0.0% / +30% NEXT LV</div>
+</div>
+</div>
+</div>
+
+<div class="kpi-grid">
+<div class="kpi-box mint">
+<div class="kpi-label">REALIZED<br>P&L</div>
+<div id="kpiPnl" class="kpi-val val-pos">+$`0.00</div>
+</div>
+<div class="kpi-box sky">
+<div class="kpi-label">TOTAL<br>RETURN</div>
+<div id="kpiRet" class="kpi-val val-pos">+0.0%</div>
+</div>
+<div class="kpi-box lemon">
+<div class="kpi-label">WIN<br>RATE</div>
+<div id="kpiWin" class="kpi-val">0%</div>
+</div>
+<div class="kpi-box lav">
+<div class="kpi-label">HOLDING</div>
+<div id="kpiHold" class="kpi-val">0</div>
+</div>
+</div>
+
+<div class="tab-row">
+<button id="tabBuy" class="tab-btn buy active" type="button">+ BUY</button>
+<button id="tabHold" class="tab-btn hold" type="button">
+<span>HOLDING</span>
+<span id="holdCountBadge" class="tab-count">0</span>
+</button>
+<button id="tabSold" class="tab-btn sold" type="button">
+<span>SOLD LOG</span>
+<span id="soldCountBadge" class="tab-count">0</span>
+</button>
+</div>
+
+<section id="viewBuy">
+<div class="panel-card">
+<div class="panel-header">
+<h2 class="panel-title">⚔ NEW BUY ENTRY</h2>
+<span class="pill-tag">OFFLINE + WEB SEARCH</span>
+</div>
+
+<div class="field-group">
+<label class="field-label" for="stockInput">STOCK NAME OR TICKER *</label>
+<input id="stockInput" class="retro-input" type="text" placeholder="TYPE E.G. APP, NVDA, TSLA.." autocomplete="off" />
+<div class="helper-hint">Type 2+ letters to auto-search stocks</div>
+<div id="acList" class="ac-list"></div>
+</div>
+
+<div class="two-col">
+<div class="field-group">
+<label class="field-label" for="buyPrice">PRICE BOUGHT (`$) *</label>
+<input id="buyPrice" class="retro-input" type="number" step="any" min="0" placeholder="0.00" />
+</div>
+<div class="field-group">
+<label class="field-label" for="buyShares">SHARES BOUGHT *</label>
+<input id="buyShares" class="retro-input" type="number" step="any" min="0" placeholder="0" />
+</div>
+</div>
+
+<div class="total-banner">
+<span class="total-label">TOTAL COST:</span>
+<span id="buyTotalDisplay" class="total-amount">$`0.00</span>
+</div>
+
+<div class="two-col">
+<div class="field-group">
+<label class="field-label" for="buySetup">SETUP / TAG</label>
+<select id="buySetup" class="retro-select">
+<option value="SWING">SWING</option>
+<option value="BREAKOUT">BREAKOUT</option>
+<option value="PULLBACK">PULLBACK</option>
+<option value="EARNINGS">EARNINGS</option>
+<option value="CORE">CORE</option>
+</select>
+</div>
+<div class="field-group">
+<label class="field-label" for="buyDate">BUY DATE</label>
+<input id="buyDate" class="retro-input" type="date" />
+</div>
+</div>
+
+<button id="addBuyBtn" class="cta-btn" type="button">+ LOG STOCK PURCHASE</button>
+</div>
+
+<div class="panel-card recent-panel">
+<div class="panel-header">
+<h2 class="panel-title">RECENT HOLDINGS</h2>
+<button id="viewAllHoldBtn" class="mini-btn mem" type="button">VIEW ALL →</button>
+</div>
+<div id="recentHoldList"></div>
+</div>
+</section>
+
+<section id="viewHold" class="hidden">
+<div class="panel-card">
+<div class="panel-header">
+<h2 class="panel-title">OPEN POSITIONS</h2>
+<span id="openCapitalTag" class="pill-tag">INVESTED: `$0.00</span>
+</div>
+<div id="fullHoldList"></div>
+</div>
+</section>
+
+<section id="viewSold" class="hidden">
+<div class="panel-card">
+<div class="panel-header">
+<h2 class="panel-title">CLOSED TRADES</h2>
+<span id="closedSummaryTag" class="pill-tag">+30% = +1 LV</span>
+</div>
+<div id="soldList"></div>
+</div>
+</section>
+</div>
+
+<div id="sellModal" class="modal-backdrop">
+<div class="modal-box">
+<div class="panel-header">
+<h3 id="sellModalTitle" class="panel-title">SELL POSITION</h3>
+<button id="closeSellModal" class="mini-btn" type="button">✕</button>
+</div>
+<div id="sellModalInfo" class="helper-hint" style="margin-bottom: 10px;"></div>
+<div class="two-col">
+<div class="field-group">
+<label class="field-label" for="sellPrice">PRICE SOLD ($) *</label>
+<input id="sellPrice" class="retro-input" type="number" step="any" min="0" placeholder="0.00" />
+</div>
+<div class="field-group">
+<label class="field-label" for="sellShares">SHARES SOLD *</label>
+<input id="sellShares" class="retro-input" type="number" step="any" min="0" placeholder="0" />
+</div>
+</div>
+<div style="margin-bottom: 10px;">
+<button id="maxSharesBtn" class="mini-btn mem" type="button">MAX ALL SHARES</button>
+</div>
+<div id="sellPreviewBanner" class="total-banner peach">
+<span class="total-label">EST. GAIN/LOSS:</span>
+<span id="sellPreviewVal" class="total-amount">$0.00 (0.0%)</span>
+</div>
+<button id="confirmSellBtn" class="cta-btn peach" type="button">CONFIRM SELL & LOG</button>
+</div>
+</div>
+
+<div id="memModal" class="modal-backdrop">
+<div class="modal-box">
+<div class="panel-header">
+<h3 class="panel-title">MEMORY CARD</h3>
+<button id="closeMemModal" class="mini-btn" type="button">✕</button>
+</div>
+<p style="margin-top:0;">Save or restore your offline journal data anytime.</p>
+<div style="display:flex; flex-direction:column; gap:10px;">
+<button id="exportJsonBtn" class="cta-btn" type="button">EXPORT SAVE FILE (.JSON)</button>
+<label class="cta-btn lav" style="text-align:center; display:block;">
+IMPORT SAVE FILE (.JSON)
+<input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+</label>
+<button id="resetDataBtn" class="cta-btn pink" type="button">RESET ALL DATA</button>
+</div>
+</div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STORAGE_KEY = 'tradequest_pastel_v3';
+const RANKS = ['NOVICE', 'SQUIRE', 'RANGER', 'KNIGHT', 'PALADIN', 'CHAMPION', 'WARLORD', 'LEGEND'];
+const WEAPON_NAMES = ['DAGGER', 'DIRK', 'SHORTSWORD', 'BROADSWORD', 'CLAYMORE', 'RUNEBLADE', 'DRAGONSLAYER'];
+const OFFLINE_STOCKS = [
+{ symbol: 'AAPL', name: 'Apple Inc.' },
+{ symbol: 'NVDA', name: 'NVIDIA Corporation' },
+{ symbol: 'TSLA', name: 'Tesla Inc.' },
+{ symbol: 'MSFT', name: 'Microsoft Corporation' },
+{ symbol: 'AMZN', name: 'Amazon.com Inc.' },
+{ symbol: 'GOOGL', name: 'Alphabet Inc.' },
+{ symbol: 'META', name: 'Meta Platforms Inc.' },
+{ symbol: 'AMD', name: 'Advanced Micro Devices' },
+{ symbol: 'MU', name: 'Micron Technology' },
+{ symbol: 'AVGO', name: 'Broadcom Inc.' },
+{ symbol: 'PLTR', name: 'Palantir Technologies' },
+{ symbol: 'NFLX', name: 'Netflix Inc.' },
+{ symbol: 'SOFI', name: 'SoFi Technologies' },
+{ symbol: 'HOOD', name: 'Robinhood Markets' },
+{ symbol: 'COIN', name: 'Coinbase Global' },
+{ symbol: 'SPY', name: 'SPDR S&P 500 ETF' },
+{ symbol: 'QQQ', name: 'Invesco QQQ Trust' }
+ ];
+
+let state = { holdings: [], sold: [], sfx: true, grid: true, lastLevel: 1 };
+let activeSellId = null;
+let searchTimer = null;
+
+// Shared AudioContext + debounce to prevent dropped tones on rapid taps
+let sharedAudioCtx = null;
+let lastToneTime = 0;
+
+function getAudioCtx() {
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+if (!AudioContextClass) return null;
+if (!sharedAudioCtx) {
+sharedAudioCtx = new AudioContextClass();
+}
+if (sharedAudioCtx.state === 'suspended') {
+sharedAudioCtx.resume().catch(() => {});
+}
+return sharedAudioCtx;
+}
+
+function playTone(type) {
+if (!state.sfx) return;
+const nowMs = performance.now();
+if (nowMs - lastToneTime < 55) return;
+lastToneTime = nowMs;
+
+const ctx = getAudioCtx();
+if (!ctx) return;
+
+const start = ctx.currentTime;
+const patterns = {
+tab: [{ f: 660, d: 0.045 }],
+buy: [{ f: 440, d: 0.06 }, { f: 554.37, d: 0.08 }],
+sell: [{ f: 587.33, d: 0.07 }, { f: 880, d: 0.1 }],
+levelup: [{ f: 523.25, d: 0.07 }, { f: 659.25, d: 0.07 }, { f: 783.99, d: 0.07 }, { f: 1046.5, d: 0.14 }],
+leveldown: [{ f: 440, d: 0.07 }, { f: 392, d: 0.07 }, { f: 349.23, d: 0.07 }, { f: 261.63, d: 0.14 }]
+};
+
+const notes = patterns[type] || patterns.tab;
+let offset = 0;
+notes.forEach((n) => {
+const osc = ctx.createOscillator();
+const gain = ctx.createGain();
+osc.type = 'square';
+osc.frequency.setValueAtTime(n.f, start + offset);
+gain.gain.setValueAtTime(0.05, start + offset);
+gain.gain.exponentialRampToValueAtTime(0.001, start + offset + n.d);
+osc.connect(gain);
+gain.connect(ctx.destination);
+osc.start(start + offset);
+osc.stop(start + offset + n.d + 0.01);
+offset += n.d;
+});
+}
+
+function loadState() {
+try {
+const raw = localStorage.getItem(STORAGE_KEY);
+if (raw) {
+const parsed = JSON.parse(raw);
+state = {
+holdings: Array.isArray(parsed.holdings) ? parsed.holdings : [],
+sold: Array.isArray(parsed.sold) ? parsed.sold : [],
+sfx: parsed.sfx !== undefined ? parsed.sfx : true,
+grid: parsed.grid !== undefined ? parsed.grid : true,
+lastLevel: parsed.lastLevel || 1
+};
+}
+} catch (e) {}
+}
+
+function saveState() {
+try {
+localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+} catch (e) {}
+}
+
+function showToast(msg, variant = '') {
+const toast = document.getElementById('toast');
+toast.textContent = msg;
+toast.className = 'toast show' + (variant ? ' ' + variant : '');
+clearTimeout(toast._timer);
+toast._timer = setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+function renderHeroSprite(level) {
+const tier = Math.max(0, level - 1);
+const armorPalette = [
+{ main: '#7b8cde', shade: '#5262b5', helm: '#9aa8f0', tintBg: '#ffffff' },
+{ main: '#c97b96', shade: '#994c68', helm: '#e39bb4', tintBg: '#fff7fa' },
+{ main: '#e05a6d', shade: '#ad3244', helm: '#f58293', tintBg: '#fff0f3' },
+{ main: '#e63946', shade: '#a81c27', helm: '#ff6b77', tintBg: '#ffe6e9' },
+{ main: '#d91e2a', shade: '#8f0d16', helm: '#ff4d5a', tintBg: '#ffd9de' },
+{ main: '#b80c17', shade: '#6e040b', helm: '#ff2e3b', tintBg: '#ffccd2' }
+ ];
+const pal = armorPalette[Math.min(tier, armorPalette.length - 1)];
+const bladeLen = Math.min(18, 6 + tier * 2.5);
+const bladeWidth = tier >= 3 ? 3 : 2;
+const bladeTopY = 12 - bladeLen;
+const guardHalf = Math.min(4.5, 2 + tier * 0.5);
+const bladeColor = tier >= 4 ? '#ffbe0b' : tier >= 2 ? '#e0fbfc' : '#cbd5e1';
+const bladeEdge = tier >= 4 ? '#fb5607' : '#ffffff';
+
+document.getElementById('heroSpriteBox').style.backgroundColor = pal.tintBg;
+const wTag = document.getElementById('weaponTag');
+wTag.textContent = WEAPON_NAMES[Math.min(tier, WEAPON_NAMES.length - 1)];
+wTag.style.backgroundColor = tier >= 2 ? pal.shade : '#1e1b2e';
+
+document.getElementById('heroSvgContainer').innerHTML = &lt;svg width="46" height="46" viewBox="0 -6 24 24" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"&gt; &lt;rect x="4" y="16" width="10" height="2" fill="rgba(30,27,46,0.18)" /&gt; &lt;rect x="5" y="14" width="3" height="2" fill="#1e1b2e" /&gt; &lt;rect x="10" y="14" width="3" height="2" fill="#1e1b2e" /&gt; &lt;rect x="5" y="9" width="8" height="5" fill="${pal.main}" />
+<rect x="5" y="12" width="8" height="2" fill="${pal.shade}" /&gt; &lt;rect x="5" y="11" width="8" height="1" fill="#1e1b2e" /&gt; &lt;rect x="8" y="11" width="2" height="1" fill="#ffd166" /&gt; &lt;rect x="3" y="9" width="2" height="4" fill="${pal.shade}" />
+<rect x="5" y="3" width="8" height="6" fill="#ffddb3" />
+<rect x="4" y="2" width="10" height="2" fill="${pal.helm}" /&gt; &lt;rect x="5" y="1" width="8" height="1" fill="${pal.main}" />
+<rect x="7" y="5" width="1" height="2" fill="#1e1b2e" />
+<rect x="11" y="5" width="1" height="2" fill="#1e1b2e" />
+<rect x="13" y="9" width="3" height="3" fill="${pal.main}" /&gt; &lt;rect x="16" y="11" width="2" height="2" fill="#6b4423" /&gt; &lt;rect x="${17 - guardHalf}" y="10" width="${guardHalf * 2}" height="1.5" fill="#ffd166" /&gt; &lt;rect x="${17 - bladeWidth / 2}" y="${bladeTopY}" width="${bladeWidth}" height="${bladeLen}" fill="${bladeColor}" />
+<rect x="${17 - bladeWidth / 2}" y="${bladeTopY}" width="1" height="${bladeLen}" fill="${bladeEdge}" />
+<rect x="16.5" y="${bladeTopY - 1}" width="1" height="1" fill="${bladeEdge}" />
+</svg>
+`;
+}
+
+function updateDashboard(checkLevelDelta = false) {
+let totalCostClosed = 0;
+let totalProceedsClosed = 0;
+let wins = 0;
+
+state.sold.forEach((item) => {
+const cost = item.buyPrice * item.shares;
+const proceeds = item.sellPrice * item.shares;
+totalCostClosed += cost;
+totalProceedsClosed += proceeds;
+if (proceeds > cost) wins++;
+});
+
+const realizedPnl = totalProceedsClosed - totalCostClosed;
+const totalReturnPct = totalCostClosed > 0 ? (realizedPnl / totalCostClosed) * 100 : 0;
+const winRate = state.sold.length > 0 ? Math.round((wins / state.sold.length) * 100) : 0;
+
+const level = totalReturnPct >= 0 ? Math.floor(totalReturnPct / 30) + 1 : 1;
+const rankName = RANKS[Math.min(level - 1, RANKS.length - 1)];
+const currentThreshold = (level - 1) * 30;
+const nextThreshold = level * 30;
+const progressPct = totalReturnPct <= 0
+? 0
+: Math.min(100, Math.max(0, ((totalReturnPct - currentThreshold) / 30) * 100));
+
+const pnlEl = document.getElementById('kpiPnl');
+pnlEl.textContent = ``${realizedPnl >= 0 ? '+' : '-'}${Math.abs(realizedPnl).toFixed(2)};
+pnlEl.className = 'kpi-val ' + (realizedPnl >= 0 ? 'val-pos' : 'val-neg');
+
+const retEl = document.getElementById('kpiRet');
+retEl.textContent = ``${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(1)}%;
+retEl.className = 'kpi-val ' + (totalReturnPct >= 0 ? 'val-pos' : 'val-neg');
+
+document.getElementById('kpiWin').textContent = ``${winRate}%`;
+document.getElementById('kpiHold').textContent = state.holdings.length;
+document.getElementById('holdCountBadge').textContent = state.holdings.length;
+document.getElementById('soldCountBadge').textContent = state.sold.length;
+
+document.getElementById('levelCard').classList.toggle('negative', totalReturnPct < 0);
+document.getElementById('levelTitle').textContent = LV.${level} ${rankName};
+document.getElementById('xpFill').style.width = ${progressPct}%; document.getElementById('levelSub').textContent = ``${totalReturnPct &gt;= 0 ? '+' : ''}${totalReturnPct.toFixed(1)}% / +${nextThreshold}% NEXT LV;
+
+renderHeroSprite(level);
+
+if (checkLevelDelta && level !== state.lastLevel) {
+if (level > state.lastLevel) {
+playTone('levelup');
+showToast(LEVEL UP! LV.${level} ${rankName}, 'levelup');
+} else {
+playTone('leveldown');
+showToast(LEVEL DOWN TO LV.${level} ${rankName}, 'leveldown');
+}
+}
+state.lastLevel = level;
+saveState();
+}
+
+function renderLists() {
+const recentHoldEl = document.getElementById('recentHoldList');
+const fullHoldEl = document.getElementById('fullHoldList');
+const soldListEl = document.getElementById('soldList');
+
+let openCapital = 0;
+state.holdings.forEach((h) => { openCapital += h.buyPrice * h.shares; });
+document.getElementById('openCapitalTag').textContent = INVESTED: ${openCapital.toFixed(2)}`;
+
+if (state.holdings.length === 0) {
+const emptyHtml = <div class="helper-hint" style="text-align:center; padding:12px 0;"&gt;No stocks held yet. Log your first buy above!&lt;/div>;
+recentHoldEl.innerHTML = emptyHtml;
+fullHoldEl.innerHTML = emptyHtml;
+} else {
+const buildCard = (h) => &lt;div class="item-card"&gt; &lt;div class="item-top"&gt; &lt;span class="item-ticker"&gt;${h.symbol}</span>
+<span class="item-badge badge-setup">{h.shares} sh @ {(h.buyPrice * h.shares).toFixed(2)}</strong>
+</div>
+<div class="item-actions">
+<button class="sm-btn sell" type="button" onclick="openSellModal('{h.id}')">DELETE</button>
+</div>
+</div>
+`;
+recentHoldEl.innerHTML = state.holdings.slice(0, 2).map(buildCard).join('');
+fullHoldEl.innerHTML = state.holdings.map(buildCard).join('');
+}
+
+if (state.sold.length === 0) {
+soldListEl.innerHTML = <div class="helper-hint" style="text-align:center; padding:12px 0;"&gt;No closed trades yet. Sell a holding to track % gain/loss!&lt;/div>;
+} else {
+soldListEl.innerHTML = state.sold.map((s) => {
+const buyTot = s.buyPrice * s.shares;
+const sellTot = s.sellPrice * s.shares;
+const pnl = sellTot - buyTot;
+const pct = buyTot > 0 ? (pnl / buyTot) * 100 : 0;
+const isGain = pnl >= 0;
+return &lt;div class="item-card"&gt; &lt;div class="item-top"&gt; &lt;span class="item-ticker"&gt;${s.symbol}</span>
+<span class="item-badge ${isGain ? 'badge-gain' : 'badge-loss'}"&gt; ${isGain ? '★' : '▼'} ${pct &gt;= 0 ? '+' : ''}${pct.toFixed(1)}%
+</span>
+</div>
+<div class="item-meta">
+${s.shares} sh • BUY ${Number(s.buyPrice).toFixed(2)} → SELL ${Number(s.sellPrice).toFixed(2)}&lt;br&gt; P&amp;L: &lt;strong&gt;${pnl >= 0 ? '+' : '-'}${Math.abs(pnl).toFixed(2)}&lt;/strong&gt; &lt;/div&gt; &lt;div class="item-actions"&gt; &lt;button class="sm-btn del" type="button" onclick="deleteSold('${s.id}')">DELETE</button>
+</div>
+</div>
+`;
+}).join('');
+}
+}
+
+function updateBuyTotal() {
+const p = parseFloat(document.getElementById('buyPrice').value) || 0;
+const s = parseFloat(document.getElementById('buyShares').value) || 0;
+document.getElementById('buyTotalDisplay').textContent = ``${(p * s).toFixed(2)}`;
+}
+
+function handleStockSearch(query) {
+const acList = document.getElementById('acList');
+const q = query.trim();
+if (q.length < 2) {
+acList.classList.remove('open');
+return;
+}
+const lower = q.toLowerCase();
+const matches = OFFLINE_STOCKS.filter(
+(item) => item.symbol.toLowerCase().includes(lower) || item.name.toLowerCase().includes(lower)
+).slice(0, 6);
+renderAcItems(matches);
+
+if (navigator.onLine) {
+clearTimeout(searchTimer);
+searchTimer = setTimeout(async () => {
+try {
+const res = await fetch(https://autoc.finance.yahoo.com/autoc?query=${encodeURIComponent(q)}&region=1&lang=en`);
+if (!res.ok) return;
+const data = await res.json();
+const web = (data?.ResultSet?.Result || [])
+.filter((r) => r.symbol)
+.slice(0, 6)
+.map((r) => ({ symbol: r.symbol, name: r.name || r.exchDisp || '' }));
+if (web.length > 0) renderAcItems(web);
+} catch (e) {}
+}, 250);
+}
+}
+
+function renderAcItems(items) {
+const acList = document.getElementById('acList');
+if (!items.length) {
+acList.classList.remove('open');
+return;
+}
+acList.innerHTML = items.map((item) => &lt;div class="ac-item" data-symbol="${item.symbol}">
+<span class="ac-ticker">{item.name}</span>
+</div>
+`).join('');
+acList.classList.add('open');
+acList.querySelectorAll('.ac-item').forEach((el) => {
+el.addEventListener('click', () => {
+document.getElementById('stockInput').value = el.dataset.symbol;
+acList.classList.remove('open');
+});
+});
+}
+
+function addBuyEntry() {
+const symbol = document.getElementById('stockInput').value.trim().toUpperCase();
+const buyPrice = parseFloat(document.getElementById('buyPrice').value);
+const shares = parseFloat(document.getElementById('buyShares').value);
+const setup = document.getElementById('buySetup').value;
+const buyDate = document.getElementById('buyDate').value;
+
+if (!symbol || isNaN(buyPrice) || buyPrice <= 0 || isNaN(shares) || shares <= 0) {
+showToast('ENTER STOCK, PRICE & SHARES!');
+return;
+}
+
+state.holdings.unshift({
+id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+symbol,
+buyPrice,
+shares,
+setup,
+buyDate
+});
+
+document.getElementById('stockInput').value = '';
+document.getElementById('buyPrice').value = '';
+document.getElementById('buyShares').value = '';
+updateBuyTotal();
+playTone('buy');
+updateDashboard(false);
+renderLists();
+showToast(BOUGHT ${shares} ${symbol} @ ${buyPrice.toFixed(2)}`);
+}
+
+window.openSellModal = function(id) {
+const item = state.holdings.find((h) => h.id === id);
+if (!item) return;
+activeSellId = id;
+playTone('tab');
+document.getElementById('sellModalTitle').textContent = SELL${item.symbol}; document.getElementById('sellModalInfo').textContent =Holding {Number(item.buyPrice).toFixed(2)}`;
+document.getElementById('sellPrice').value = '';
+document.getElementById('sellShares').value = item.shares;
+updateSellPreview();
+document.getElementById('sellModal').classList.add('open');
+};
+
+function updateSellPreview() {
+const item = state.holdings.find((h) => h.id === activeSellId);
+if (!item) return;
+const sellPrice = parseFloat(document.getElementById('sellPrice').value) || 0;
+const sellShares = parseFloat(document.getElementById('sellShares').value) || 0;
+const cost = item.buyPrice * sellShares;
+const proceeds = sellPrice * sellShares;
+const pnl = proceeds - cost;
+const pct = cost > 0 ? (pnl / cost) * 100 : 0;
+
+const banner = document.getElementById('sellPreviewBanner');
+const valEl = document.getElementById('sellPreviewVal');
+banner.className = 'total-banner ' + (pnl >= 0 ? '' : 'pink');
+valEl.className = 'total-amount ' + (pnl >= 0 ? '' : 'loss');
+valEl.textContent = ${pnl >= 0 ? '+' : '-'}${Math.abs(pnl).toFixed(2)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%);
+}
+
+function confirmSell() {
+const item = state.holdings.find((h) => h.id === activeSellId);
+if (!item) return;
+const sellPrice = parseFloat(document.getElementById('sellPrice').value);
+const sellShares = parseFloat(document.getElementById('sellShares').value);
+
+if (isNaN(sellPrice) || sellPrice <= 0 || isNaN(sellShares) || sellShares <= 0 || sellShares > item.shares) {
+showToast('CHECK SELL PRICE & SHARES!');
+return;
+}
+
+state.sold.unshift({
+id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+symbol: item.symbol,
+buyPrice: item.buyPrice,
+sellPrice,
+shares: sellShares,
+soldDate: new Date().toISOString().slice(0, 10)
+});
+
+const remaining = Number((item.shares - sellShares).toFixed(6));
+if (remaining <= 0) {
+state.holdings = state.holdings.filter((h) => h.id !== item.id);
+} else {
+item.shares = remaining;
+}
+
+document.getElementById('sellModal').classList.remove('open');
+playTone('sell');
+updateDashboard(true);
+renderLists();
+}
+
+window.deleteHolding = function(id) {
+playTone('tab');
+state.holdings = state.holdings.filter((h) => h.id !== id);
+updateDashboard(false);
+renderLists();
+};
+
+window.deleteSold = function(id) {
+playTone('tab');
+state.sold = state.sold.filter((s) => s.id !== id);
+updateDashboard(true);
+renderLists();
+};
+
+function switchTab(tab) {
+playTone('tab');
+['Buy', 'Hold', 'Sold'].forEach((name) => {
+document.getElementById('tab' + name).classList.toggle('active', name === tab);
+document.getElementById('view' + name).classList.toggle('hidden', name !== tab);
+});
+}
+
+function updateOnlineStatus() {
+const dot = document.getElementById('netDot');
+const txt = document.getElementById('netText');
+dot.classList.toggle('offline', !navigator.onLine);
+txt.textContent = navigator.onLine ? 'CART: ONLINE' : 'CART: OFFLINE';
+}
+
+loadState();
+document.body.classList.toggle('grid-on', state.grid);
+document.getElementById('sfxBtn').textContent = state.sfx ? 'SFX:ON' : 'SFX:OFF';
+document.getElementById('buyDate').value = new Date().toISOString().slice(0, 10);
+updateOnlineStatus();
+
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+
+document.getElementById('sfxBtn').addEventListener('click', () => {
+state.sfx = !state.sfx;
+document.getElementById('sfxBtn').textContent = state.sfx ? 'SFX:ON' : 'SFX:OFF';
+saveState();
+if (state.sfx) playTone('tab');
+});
+
+document.getElementById('gridBtn').addEventListener('click', () => {
+playTone('tab');
+state.grid = !state.grid;
+document.body.classList.toggle('grid-on', state.grid);
+saveState();
+});
+
+document.getElementById('memBtn').addEventListener('click', () => {
+playTone('tab');
+document.getElementById('memModal').classList.add('open');
+});
+document.getElementById('closeMemModal').addEventListener('click', () => {
+playTone('tab');
+document.getElementById('memModal').classList.remove('open');
+});
+
+document.getElementById('tabBuy').addEventListener('click', () => switchTab('Buy'));
+document.getElementById('tabHold').addEventListener('click', () => switchTab('Hold'));
+document.getElementById('tabSold').addEventListener('click', () => switchTab('Sold'));
+document.getElementById('viewAllHoldBtn').addEventListener('click', () => switchTab('Hold'));
+
+document.getElementById('stockInput').addEventListener('input', (e) => handleStockSearch(e.target.value));
+document.addEventListener('click', (e) => {
+if (!e.target.closest('.field-group')) document.getElementById('acList').classList.remove('open');
+});
+
+document.getElementById('buyPrice').addEventListener('input', updateBuyTotal);
+document.getElementById('buyShares').addEventListener('input', updateBuyTotal);
+document.getElementById('addBuyBtn').addEventListener('click', addBuyEntry);
+
+document.getElementById('closeSellModal').addEventListener('click', () => {
+playTone('tab');
+document.getElementById('sellModal').classList.remove('open');
+});
+document.getElementById('sellPrice').addEventListener('input', updateSellPreview);
+document.getElementById('sellShares').addEventListener('input', updateSellPreview);
+document.getElementById('maxSharesBtn').addEventListener('click', () => {
+playTone('tab');
+const item = state.holdings.find((h) => h.id === activeSellId);
+if (item) {
+document.getElementById('sellShares').value = item.shares;
+updateSellPreview();
+}
+});
+document.getElementById('confirmSellBtn').addEventListener('click', confirmSell);
+
+document.getElementById('exportJsonBtn').addEventListener('click', () => {
+playTone('tab');
+const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = tradequest-backup-${new Date().toISOString().slice(0, 10)}.json;
+a.click();
+URL.revokeObjectURL(url);
+});
+
+document.getElementById('importJsonInput').addEventListener('change', (e) => {
+const file = e.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = (ev) => {
+try {
+const imported = JSON.parse(ev.target.result);
+if (Array.isArray(imported.holdings) && Array.isArray(imported.sold)) {
+state.holdings = imported.holdings;
+state.sold = imported.sold;
+updateDashboard(false);
+renderLists();
+document.getElementById('memModal').classList.remove('open');
+playTone('buy');
+showToast('SAVE FILE LOADED!');
+}
+} catch (err) {
+showToast('INVALID BACKUP FILE');
+}
+};
+reader.readAsText(file);
+});
+
+document.getElementById('resetDataBtn').addEventListener('click', () => {
+playTone('leveldown');
+state.holdings = [];
+state.sold = [];
+state.lastLevel = 1;
+saveState();
+updateDashboard(false);
+renderLists();
+document.getElementById('memModal').classList.remove('open');
+showToast('JOURNAL RESET TO LV.1');
+});
+
+updateDashboard(false);
+renderLists();
+if ('serviceWorker' in navigator) {
+navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
