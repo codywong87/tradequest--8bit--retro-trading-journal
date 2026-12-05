@@ -462,6 +462,13 @@
     .badge-setup { background: var(--pastel-lavender); color: var(--pastel-lavender-dark); }
 
     .item-meta { font-size: 18px; color: var(--pastel-mint-dark); margin-bottom: 8px; }
+    .item-date {
+      display: inline-block;
+      color: var(--ink);
+      font-size: 15.5px;
+      margin-top: 2px;
+    }
+
     .item-actions { display: flex; gap: 8px; }
 
     .sm-btn {
@@ -943,9 +950,11 @@
       saveState();
     }
 
-        function buildHoldCard(h) {
+            function buildHoldCard(h) {
       var total = (h.buyPrice * h.shares).toFixed(2);
-      var dateLine = h.buyDate ? '<br>BOUGHT: ' + h.buyDate : '';
+      var dateLine = h.buyDate
+        ? '<br><span class="item-date">BOUGHT: ' + h.buyDate + '</span>'
+        : '';
       return (
         '<div class="item-card">' +
           '<div class="item-top">' +
@@ -963,6 +972,7 @@
         '</div>'
       );
     }
+
 
             function getCombinedSoldLog() {
       var grouped = [];
@@ -1043,10 +1053,12 @@
           var pnl = sellTot - buyTot;
           var pct = buyTot > 0 ? (pnl / buyTot) * 100 : 0;
           var isGain = pnl >= 0;
-                    var dateParts = [];
+                              var dateParts = [];
           if (s.buyDate) dateParts.push('BUY: ' + s.buyDate);
           if (s.soldDate) dateParts.push('SOLD: ' + s.soldDate);
-          var soldDateLine = dateParts.length ? '<br>' + dateParts.join(' | ') : '';
+          var soldDateLine = dateParts.length
+            ? '<br><span class="item-date">' + dateParts.join(' | ') + '</span>'
+            : '';
 
           soldHtml +=
             '<div class="item-card">' +
@@ -1065,6 +1077,7 @@
                 '<button class="sm-btn del" type="button" onclick="deleteSold(\'' + s.id + '\')">DELETE</button>' +
               '</div>' +
             '</div>';
+
 
 
         }
