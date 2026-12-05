@@ -891,6 +891,7 @@
     }
 
     function updateDashboard(checkLevelDelta) {
+            var combinedSold = getCombinedSoldLog();
       var totalCostClosed = 0;
       var totalProceedsClosed = 0;
       var wins = 0;
@@ -901,12 +902,20 @@
         var proceeds = item.sellPrice * item.shares;
         totalCostClosed += cost;
         totalProceedsClosed += proceeds;
-        if (proceeds > cost) wins++;
+      }
+
+      for (var w = 0; w < combinedSold.length; w++) {
+        var gTrade = combinedSold[w];
+        var gCost = gTrade.buyPrice * gTrade.shares;
+        var gProceeds = gTrade.sellPrice * gTrade.shares;
+        if (gProceeds > gCost) wins++;
       }
 
       var realizedPnl = totalProceedsClosed - totalCostClosed;
       var totalReturnPct = totalCostClosed > 0 ? (realizedPnl / totalCostClosed) * 100 : 0;
-      var winRate = state.sold.length > 0 ? Math.round((wins / state.sold.length) * 100) : 0;
+      var winRate = combinedSold.length > 0 ? Math.round((wins / combinedSold.length) * 100) : 0;
+
+      
 
       var level = totalReturnPct >= 0 ? Math.floor(totalReturnPct / 30) + 1 : 1;
       var rankName = RANKS[Math.min(level - 1, RANKS.length - 1)];
