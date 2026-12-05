@@ -962,6 +962,41 @@
       );
     }
 
+        function getCombinedSoldLog() {
+      var grouped = [];
+      var indexByKey = {};
+
+      for (var i = 0; i < state.sold.length; i++) {
+        var s = state.sold[i];
+        var sym = (s.symbol || '').trim().toUpperCase();
+        var sellP = Number(s.sellPrice) || 0;
+        var buyP = Number(s.buyPrice) || 0;
+        var sh = Number(s.shares) || 0;
+        var key = sym + '__' + sellP.toFixed(6);
+
+        if (indexByKey[key] === undefined) {
+          indexByKey[key] = grouped.length;
+          grouped.push({
+            id: s.id,
+            symbol: sym,
+            buyPrice: buyP,
+            sellPrice: sellP,
+            shares: sh,
+            totalBuyCost: buyP * sh
+          });
+        } else {
+          var g = grouped[indexByKey[key]];
+          var newShares = Number((g.shares + sh).toFixed(6));
+          var newTotalCost = g.totalBuyCost + (buyP * sh);
+          g.shares = newShares;
+          g.totalBuyCost = newTotalCost;
+          g.buyPrice = newShares > 0 ? newTotalCost / newShares : buyP;
+        }
+      }
+
+      return grouped;
+    }
+
     function renderLists() {
       var recentHoldEl = document.getElementById('recentHoldList');
       var fullHoldEl = document.getElementById('fullHoldList');
@@ -992,9 +1027,10 @@
       if (state.sold.length === 0) {
         soldListEl.innerHTML = '<div class="helper-hint" style="text-align:center; padding:12px 0;">No closed trades yet. Sell a holding to track % gain/loss!</div>';
       } else {
+        var combinedSold = getCombinedSoldLog();
         var soldHtml = '';
-        for (var k = 0; k < state.sold.length; k++) {
-          var s = state.sold[k];
+        for (var k = 0; k < combinedSold.length; k++) {
+          var s = combinedSold[k];
           var buyTot = s.buyPrice * s.shares;
           var sellTot = s.sellPrice * s.shares;
           var pnl = sellTot - buyTot;
@@ -1094,35 +1130,64 @@
     }
 
     function addBuyEntry() {
-      var symbol = document.getElementById('stockInput').value.trim().toUpperCase();
-      var buyPrice = parseFloat(document.getElementById('buyPrice').value);
-      var shares = parseFloat(document.getElementById('buyShares').value);
-      var setup = document.getElementById('buySetup').value;
-      var buyDate = document.getElementById('buyDate').value;
+  var symbol = document.getElementById('stockInput').value.trim().toUpperCase();
+  var buyPrice = parseFloat(document.getElementById('buyPrice').value);
+  var shares = parseFloat(document.getElementById('buyShares').value);
+  var setup = document.getElementById('buySetup').value;
+  var buyDate = document.getElementById('buyDate').value;
 
-      if (!symbol || isNaN(buyPrice) || buyPrice <= 0 || isNaN(shares) || shares <= 0) {
-        showToast('ENTER STOCK, PRICE & SHARES!');
-        return;
-      }
+  if (!symbol || isNaN(buyPrice) || buyPrice <= 0 || isNaN(shares) || shares <= 0) {
+    showToast('ENTER STOCK, PRICE & SHARES!');
+    return;
+  }
 
-      state.holdings.unshift({
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-        symbol: symbol,
-        buyPrice: buyPrice,
-        shares: shares,
-        setup: setup,
-        buyDate: buyDate
-      });
-
-      document.getElementById('stockInput').value = '';
-      document.getElementById('buyPrice').value = '';
-      document.getElementById('buyShares').value = '';
-      updateBuyTotal();
-      playTone('buy');
-      updateDashboard(false);
-      renderLists();
-      showToast('BOUGHT ' + shares + ' ' + symbol + ' @ $' + buyPrice.toFixed(2));
+  var existingIndex = -1;
+  for (var i = 0; i < state.holdings.length; i++) {
+    if (state.holdings[i].symbol.trim().toUpperCase() === symbol) {
+      existingIndex = i;
+      break;
     }
+  }
+
+  if (existingIndex !== -1) {
+    var existing = state.holdings[existingIndex];
+    var oldShares = Number(existing.shares) || 0;
+    var oldPrice = Number(existing.buyPrice) || 0;
+    var totalShares = Number((oldShares + shares).toFixed(6));
+    var avgPrice = totalShares > 0
+      ? ((oldShares * oldPrice) + (shares * buyPrice)) / totalShares
+      : buyPrice;
+
+    existing.symbol = symbol;
+    existing.shares = totalShares;
+    existing.buyPrice = avgPrice;
+    existing.setup = setup || existing.setup || 'SWING';
+    if (buyDate) existing.buyDate = buyDate;
+
+    // Move updated holding to the top so it's easy to spot
+    state.holdings.splice(existingIndex, 1);
+    state.holdings.unshift(existing);
+  } else {
+    state.holdings.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      symbol: symbol,
+      buyPrice: buyPrice,
+      shares: shares,
+      setup: setup,
+      buyDate: buyDate
+    });
+  }
+
+  document.getElementById('stockInput').value = '';
+  document.getElementById('buyPrice').value = '';
+  document.getElementById('buyShares').value = '';
+  updateBuyTotal();
+  playTone('buy');
+  updateDashboard(false);
+  renderLists();
+  showToast('MERGED / BOUGHT ' + shares + ' ' + symbol + ' @ $' + buyPrice.toFixed(2));
+}
+
 
     window.openSellModal = function(id) {
       var item = null;
