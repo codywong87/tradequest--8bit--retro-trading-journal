@@ -927,7 +927,8 @@
       document.getElementById('kpiWin').textContent = winRate + '%';
       document.getElementById('kpiHold').textContent = state.holdings.length;
       document.getElementById('holdCountBadge').textContent = state.holdings.length;
-      document.getElementById('soldCountBadge').textContent = state.sold.length;
+      document.getElementById('soldCountBadge').textContent = getCombinedSoldLog().length;
+
 
       document.getElementById('levelCard').classList.toggle('negative', totalReturnPct < 0);
       document.getElementById('levelTitle').textContent = 'LV.' + level + ' ' + rankName;
@@ -974,9 +975,20 @@
     }
 
 
-            function getCombinedSoldLog() {
+                function parseDayMs(dateStr) {
+      if (!dateStr) return null;
+      var parts = String(dateStr).slice(0, 10).split('-');
+      if (parts.length !== 3) return null;
+      var y = parseInt(parts[0], 10);
+      var m = parseInt(parts[1], 10) - 1;
+      var d = parseInt(parts[2], 10);
+      if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+      return Date.UTC(y, m, d);
+    }
+
+    function getCombinedSoldLog() {
       var grouped = [];
-      var indexByKey = {};
+      var twoDaysMs = 2 * 24 * 60 * 60 * 1000;
 
       for (var i = 0; i < state.sold.length; i++) {
         var s = state.sold[i];
@@ -984,10 +996,32 @@
         var sellP = Number(s.sellPrice) || 0;
         var buyP = Number(s.buyPrice) || 0;
         var sh = Number(s.shares) || 0;
-        var key = sym + '__' + sellP.toFixed(6);
+        var sMs = parseDayMs(s.soldDate);
+        var matchedGroup = null;
 
-        if (indexByKey[key] === undefined) {
-          indexByKey[key] = grouped.length;
+        for (var gIdx = 0; gIdx < grouped.length; gIdx++) {
+          var cand = grouped[gIdx];
+          if (cand.symbol !== sym) continue;
+
+          if (sMs !== null && cand.soldMsList.length > 0) {
+            var withinTwoDays = false;
+            for (var t = 0; t < cand.soldMsList.length; t++) {
+              if (Math.abs(sMs - cand.soldMsList[t]) <= twoDaysMs) {
+                withinTwoDays = true;
+                break;
+              }
+            }
+            if (withinTwoDays) {
+              matchedGroup = cand;
+              break;
+            }
+          } else if (sMs === null && cand.soldMsList.length === 0 && Math.abs(cand.sellPrice - sellP) < 1e-9) {
+            matchedGroup = cand;
+            break;
+          }
+        }
+
+        if (!matchedGroup) {
           grouped.push({
             id: s.id,
             symbol: sym,
@@ -995,18 +1029,31 @@
             sellPrice: sellP,
             shares: sh,
             totalBuyCost: buyP * sh,
+            totalSellProceeds: sellP * sh,
             buyDate: s.buyDate || '',
-            soldDate: s.soldDate || ''
+            soldDate: s.soldDate || '',
+            soldMsList: sMs !== null ? [sMs] : []
           });
         } else {
-          var g = grouped[indexByKey[key]];
-          var newShares = Number((g.shares + sh).toFixed(6));
-          var newTotalCost = g.totalBuyCost + (buyP * sh);
-          g.shares = newShares;
-          g.totalBuyCost = newTotalCost;
-          g.buyPrice = newShares > 0 ? newTotalCost / newShares : buyP;
-          if (s.buyDate && (!g.buyDate || s.buyDate < g.buyDate)) g.buyDate = s.buyDate;
-          if (s.soldDate && (!g.soldDate || s.soldDate > g.soldDate)) g.soldDate = s.soldDate;
+          var newShares = Number((matchedGroup.shares + sh).toFixed(6));
+          var newBuyCost = matchedGroup.totalBuyCost + (buyP * sh);
+          var newSellProceeds = matchedGroup.totalSellProceeds + (sellP * sh);
+
+          matchedGroup.shares = newShares;
+          matchedGroup.totalBuyCost = newBuyCost;
+          matchedGroup.totalSellProceeds = newSellProceeds;
+          matchedGroup.buyPrice = newShares > 0 ? newBuyCost / newShares : buyP;
+          matchedGroup.sellPrice = newShares > 0 ? newSellProceeds / newShares : sellP;
+
+          if (s.buyDate && (!matchedGroup.buyDate || s.buyDate < matchedGroup.buyDate)) {
+            matchedGroup.buyDate = s.buyDate;
+          }
+          if (s.soldDate && (!matchedGroup.soldDate || s.soldDate > matchedGroup.soldDate)) {
+            matchedGroup.soldDate = s.soldDate;
+          }
+          if (sMs !== null) {
+            matchedGroup.soldMsList.push(sMs);
+          }
         }
       }
 
