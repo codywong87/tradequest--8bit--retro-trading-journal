@@ -1204,7 +1204,7 @@
       return list;
     }
 
-    function renderMonthlyStats() {
+        function renderMonthlyStats() {
       var monthlyListEl = document.getElementById('monthlyList');
       var startTagEl = document.getElementById('monthStartTag');
       if (!monthlyListEl) return;
@@ -1221,6 +1221,12 @@
       }
 
       startTagEl.textContent = 'START: ' + formatMonthLabel(startYm);
+
+      var openInvested = 0;
+      for (var h = 0; h < state.holdings.length; h++) {
+        openInvested += (Number(state.holdings[h].buyPrice) || 0) * (Number(state.holdings[h].shares) || 0);
+      }
+      var totalPortfolioBase = openInvested + (Number(state.cashInHand) || 0);
 
       var buckets = {};
       for (var j = 0; j < state.sold.length; j++) {
@@ -1240,10 +1246,10 @@
         var ym = months[k];
         var b = buckets[ym] || { cost: 0, proceeds: 0, trades: 0 };
         var pnl = b.proceeds - b.cost;
-        var pct = b.cost > 0 ? (pnl / b.cost) * 100 : 0;
+        var pct = totalPortfolioBase > 0 ? (pnl / totalPortfolioBase) * 100 : 0;
         var isGain = pnl >= 0;
-        var badgeClass = b.cost === 0 ? 'badge-setup' : (isGain ? 'badge-gain' : 'badge-loss');
-        var pnlClass = b.cost === 0 ? '' : (isGain ? 'pnl-pos' : 'pnl-neg');
+        var badgeClass = b.trades === 0 ? 'badge-setup' : (isGain ? 'badge-gain' : 'badge-loss');
+        var pnlClass = b.trades === 0 ? '' : (isGain ? 'pnl-pos' : 'pnl-neg');
 
         html +=
           '<div class="item-card">' +
@@ -1257,13 +1263,15 @@
               'REALIZED P&amp;L: <strong class="' + pnlClass + '">' +
                 (pnl >= 0 ? '+$' : '-$') + Math.abs(pnl).toFixed(2) +
               '</strong>' +
-              (b.cost === 0 ? '<br><span class="item-date">No closed trades this month</span>' : '') +
+              (b.trades === 0 ? '<br><span class="item-date">No closed trades this month</span>' : '') +
             '</div>' +
           '</div>';
       }
 
       monthlyListEl.innerHTML = html;
     }
+
+    
 
     function renderLists() {
       var recentHoldEl = document.getElementById('recentHoldList');
