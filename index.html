@@ -240,7 +240,7 @@
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 7px;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
     }
 
     .kpi-box {
@@ -266,6 +266,35 @@
     .kpi-val { font-family: 'Press Start 2P', monospace; font-size: 9.5px; }
     .val-pos { color: var(--pastel-mint-dark); }
     .val-neg { color: var(--pastel-pink-dark); }
+
+    .cash-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .cash-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .cash-main {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+    }
+
+    .cash-sub {
+      font-size: 15px;
+      color: var(--ink-muted);
+    }
 
     .tab-row {
       display: grid;
@@ -446,8 +475,11 @@
       margin-bottom: 6px;
     }
 
-    .item-ticker { font-family: 'Press Start 2P', monospace; font-size: 10px;
-                 color: var(--pastel-lavender-dark);}
+    .item-ticker {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      color: var(--pastel-lavender-dark);
+    }
 
     .item-badge {
       font-family: 'Press Start 2P', monospace;
@@ -594,6 +626,14 @@
       </div>
     </div>
 
+    <div class="cash-bar">
+      <div class="cash-info">
+        <div class="cash-main">CASH IN HAND: <span id="cashDisplayVal">$0.00</span></div>
+        <div id="totalCapitalSub" class="cash-sub">OPEN ($0.00) + CASH ($0.00) = $0.00</div>
+      </div>
+      <button id="editCashBtn" class="mini-btn mem" type="button">EDIT CASH</button>
+    </div>
+
     <div class="tab-row">
       <button id="tabBuy" class="tab-btn buy active" type="button">+ BUY</button>
       <button id="tabHold" class="tab-btn hold" type="button">
@@ -697,6 +737,23 @@
     </section>
   </div>
 
+  <div id="cashModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="panel-header">
+        <h3 class="panel-title">CASH IN HAND</h3>
+        <button id="closeCashModal" class="mini-btn" type="button">X</button>
+      </div>
+      <div class="helper-hint" style="margin-bottom: 10px;">
+        Buys deduct cost and sells add proceeds automatically. Total Return = Realized P&amp;L ÷ (Open Positions Invested + Cash in Hand).
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="cashInput">CASH AVAILABLE ($)</label>
+        <input id="cashInput" class="retro-input" type="number" step="any" placeholder="0.00" />
+      </div>
+      <button id="saveCashBtn" class="cta-btn" type="button">SAVE CASH AMOUNT</button>
+    </div>
+  </div>
+
   <div id="sellModal" class="modal-backdrop">
     <div class="modal-box">
       <div class="panel-header">
@@ -769,7 +826,7 @@
       { symbol: 'QQQ', name: 'Invesco QQQ Trust' }
     ];
 
-    var state = { holdings: [], sold: [], sfx: true, grid: true, lastLevel: 1, startMonth: '' };
+    var state = { holdings: [], sold: [], sfx: true, grid: true, lastLevel: 1, startMonth: '', cashInHand: 0 };
     var activeSellId = null;
     var searchTimer = null;
     var sharedAudioCtx = null;
@@ -834,7 +891,8 @@
             sfx: parsed.sfx !== undefined ? parsed.sfx : true,
             grid: parsed.grid !== undefined ? parsed.grid : true,
             lastLevel: parsed.lastLevel || 1,
-            startMonth: parsed.startMonth || ''
+            startMonth: parsed.startMonth || '',
+            cashInHand: Number(parsed.cashInHand) || 0
           };
         }
       } catch (e) {}
@@ -844,6 +902,10 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
+    }
+
+    function adjustCash(delta) {
+      state.cashInHand = Number(((Number(state.cashInHand) || 0) + (Number(delta) || 0)).toFixed(6));
     }
 
     function showToast(msg, variant) {
@@ -926,8 +988,16 @@
         if (gProceeds > gCost) wins++;
       }
 
+      var openInvested = 0;
+      for (var h = 0; h < state.holdings.length; h++) {
+        openInvested += (Number(state.holdings[h].buyPrice) || 0) * (Number(state.holdings[h].shares) || 0);
+      }
+
+      var cash = Number(state.cashInHand) || 0;
+      var totalPortfolioBase = openInvested + cash;
+
       var realizedPnl = totalProceedsClosed - totalCostClosed;
-      var totalReturnPct = totalCostClosed > 0 ? (realizedPnl / totalCostClosed) * 100 : 0;
+      var totalReturnPct = totalPortfolioBase > 0 ? (realizedPnl / totalPortfolioBase) * 100 : 0;
       var winRate = combinedSold.length > 0 ? Math.round((wins / combinedSold.length) * 100) : 0;
 
       var level = totalReturnPct >= 0 ? Math.floor(totalReturnPct / 30) + 1 : 1;
@@ -950,6 +1020,10 @@
       document.getElementById('kpiHold').textContent = state.holdings.length;
       document.getElementById('holdCountBadge').textContent = state.holdings.length;
       document.getElementById('soldCountBadge').textContent = combinedSold.length;
+
+      document.getElementById('cashDisplayVal').textContent = (cash < 0 ? '-$' : '$') + Math.abs(cash).toFixed(2);
+      document.getElementById('totalCapitalSub').textContent =
+        'OPEN ($' + openInvested.toFixed(2) + ') + CASH (' + (cash < 0 ? '-$' : '$') + Math.abs(cash).toFixed(2) + ') = $' + totalPortfolioBase.toFixed(2);
 
       document.getElementById('levelCard').classList.toggle('negative', totalReturnPct < 0);
       document.getElementById('levelTitle').textContent = 'LV.' + level + ' ' + rankName;
@@ -1346,6 +1420,7 @@
         return;
       }
 
+      var buyCost = buyPrice * shares;
       var existingIndex = -1;
       for (var i = 0; i < state.holdings.length; i++) {
         if (state.holdings[i].symbol.trim().toUpperCase() === symbol) {
@@ -1360,7 +1435,7 @@
         var oldPrice = Number(existing.buyPrice) || 0;
         var totalShares = Number((oldShares + shares).toFixed(6));
         var avgPrice = totalShares > 0
-          ? ((oldShares * oldPrice) + (shares * buyPrice)) / totalShares
+          ? ((oldShares * oldPrice) + buyCost) / totalShares
           : buyPrice;
 
         existing.symbol = symbol;
@@ -1382,6 +1457,7 @@
         });
       }
 
+      adjustCash(-buyCost);
       document.getElementById('stockInput').value = '';
       document.getElementById('buyPrice').value = '';
       document.getElementById('buyShares').value = '';
@@ -1389,7 +1465,7 @@
       playTone('buy');
       updateDashboard(false);
       renderLists();
-      showToast('MERGED / BOUGHT ' + shares + ' ' + symbol + ' @ $' + buyPrice.toFixed(2));
+      showToast('BOUGHT ' + shares + ' ' + symbol + ' (-$' + buyCost.toFixed(2) + ' CASH)');
     }
 
     window.openSellModal = function(id) {
@@ -1443,6 +1519,7 @@
         return;
       }
 
+      var sellProceeds = sellPrice * sellShares;
       state.sold.unshift({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
         symbol: item.symbol,
@@ -1460,14 +1537,23 @@
         item.shares = remaining;
       }
 
+      adjustCash(sellProceeds);
       document.getElementById('sellModal').classList.remove('open');
       playTone('sell');
       updateDashboard(true);
       renderLists();
+      showToast('SOLD ' + sellShares + ' ' + item.symbol + ' (+$' + sellProceeds.toFixed(2) + ' CASH)');
     }
 
     window.deleteHolding = function(id) {
       playTone('tab');
+      var target = null;
+      for (var i = 0; i < state.holdings.length; i++) {
+        if (state.holdings[i].id === id) { target = state.holdings[i]; break; }
+      }
+      if (target) {
+        adjustCash((Number(target.buyPrice) || 0) * (Number(target.shares) || 0));
+      }
       state.holdings = state.holdings.filter(function(h) { return h.id !== id; });
       updateDashboard(false);
       renderLists();
@@ -1475,6 +1561,13 @@
 
     window.deleteSold = function(id) {
       playTone('tab');
+      var target = null;
+      for (var i = 0; i < state.sold.length; i++) {
+        if (state.sold[i].id === id) { target = state.sold[i]; break; }
+      }
+      if (target) {
+        adjustCash(-((Number(target.sellPrice) || 0) * (Number(target.shares) || 0)));
+      }
       state.sold = state.sold.filter(function(s) { return s.id !== id; });
       updateDashboard(true);
       renderLists();
@@ -1527,6 +1620,28 @@
     document.getElementById('closeMemModal').addEventListener('click', function() {
       playTone('tab');
       document.getElementById('memModal').classList.remove('open');
+    });
+
+    document.getElementById('editCashBtn').addEventListener('click', function() {
+      playTone('tab');
+      document.getElementById('cashInput').value = state.cashInHand !== 0 ? state.cashInHand : '';
+      document.getElementById('cashModal').classList.add('open');
+    });
+    document.getElementById('closeCashModal').addEventListener('click', function() {
+      playTone('tab');
+      document.getElementById('cashModal').classList.remove('open');
+    });
+    document.getElementById('saveCashBtn').addEventListener('click', function() {
+      var val = parseFloat(document.getElementById('cashInput').value);
+      if (isNaN(val)) {
+        val = 0;
+      }
+      state.cashInHand = Number(val.toFixed(6));
+      saveState();
+      document.getElementById('cashModal').classList.remove('open');
+      playTone('buy');
+      updateDashboard(true);
+      showToast('CASH IN HAND UPDATED: ' + (state.cashInHand < 0 ? '-$' : '$') + Math.abs(state.cashInHand).toFixed(2));
     });
 
     document.getElementById('tabBuy').addEventListener('click', function() { switchTab('Buy'); });
@@ -1595,6 +1710,7 @@
           if (Array.isArray(imported.holdings) && Array.isArray(imported.sold)) {
             state.holdings = imported.holdings;
             state.sold = imported.sold;
+            state.cashInHand = Number(imported.cashInHand) || 0;
             updateDashboard(false);
             renderLists();
             document.getElementById('memModal').classList.remove('open');
@@ -1612,6 +1728,7 @@
       playTone('leveldown');
       state.holdings = [];
       state.sold = [];
+      state.cashInHand = 0;
       state.lastLevel = 1;
       saveState();
       updateDashboard(false);
