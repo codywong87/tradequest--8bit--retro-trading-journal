@@ -65,6 +65,8 @@
       max-width: 480px;
       margin: 0 auto;
       padding: 12px 12px 40px;
+      position: relative;
+      z-index: 2;
     }
 
     .top-bar {
@@ -170,6 +172,7 @@
       align-items: center;
       justify-content: center;
       position: relative;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
     .hero-sprite-box.bobbing svg {
@@ -179,6 +182,25 @@
     @keyframes heroIdle {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-2px); }
+    }
+
+    .hero-sprite-box.dancing {
+      background: var(--pastel-lemon) !important;
+      box-shadow: 0 0 0 3px #ffbe0b, 3px 3px 0 var(--ink);
+      z-index: 25;
+    }
+
+    .hero-sprite-box.dancing svg {
+      animation: heroVictoryDance 0.357s steps(2, end) infinite;
+      transform-origin: center bottom;
+    }
+
+    @keyframes heroVictoryDance {
+      0% { transform: translateY(0px) rotate(-8deg) scale(1.06); }
+      25% { transform: translateY(-6px) rotate(0deg) scale(1.12); }
+      50% { transform: translateY(0px) rotate(8deg) scale(1.06); }
+      75% { transform: translateY(-5px) rotate(0deg) scale(1.12); }
+      100% { transform: translateY(0px) rotate(-8deg) scale(1.06); }
     }
 
     .weapon-tag {
@@ -565,10 +587,21 @@
       box-shadow: 5px 5px 0 var(--ink);
     }
 
+    #fireworksCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 70;
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
 <body class="grid-on">
+  <canvas id="fireworksCanvas"></canvas>
+
   <div class="app-shell">
     <div class="top-bar">
       <div class="pill-status">
@@ -832,6 +865,15 @@
     var sharedAudioCtx = null;
     var lastToneTime = 0;
 
+    var isCelebrating = false;
+    var celebrationTimer = null;
+    var dancePoseInterval = null;
+    var dancePoseToggle = false;
+    var currentHeroLevel = 1;
+    var fireworksRaf = null;
+    var fireworkBurstInterval = null;
+    var particles = [];
+
     function getAudioCtx() {
       var AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
@@ -844,8 +886,70 @@
       return sharedAudioCtx;
     }
 
+    function playVictorySong5s() {
+      if (!state.sfx) return;
+      var ctx = getAudioCtx();
+      if (!ctx) return;
+
+      var start = ctx.currentTime + 0.02;
+      var step = 0.125;
+
+      var leadFreqs = [
+        523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50, 1318.51, 1046.50,
+        587.33, 739.99, 880.00, 1174.66, 880.00, 1174.66, 1479.98, 1174.66,
+        659.25, 783.99, 987.77, 1318.51, 1174.66, 1046.50, 987.77, 783.99,
+        880.00, 1046.50, 1174.66, 1318.51, 1396.91, 1567.98, 1760.00, 1975.53,
+        2093.00, 1567.98, 1318.51, 1567.98, 2093.00, 2093.00, 2093.00, 2093.00
+      ];
+
+      var bassFreqs = [
+        130.81, 196.00, 130.81, 261.63,
+        146.83, 220.00, 146.83, 293.66,
+        164.81, 246.94, 164.81, 329.63,
+        174.61, 261.63, 196.00, 293.66,
+        261.63, 196.00, 261.63, 261.63
+      ];
+
+      for (var i = 0; i < leadFreqs.length; i++) {
+        var t0 = start + i * step;
+        var isFinalHold = i >= 36;
+        var dur = isFinalHold ? step * 1.05 : step * 0.92;
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(leadFreqs[i], t0);
+        gain.gain.setValueAtTime(0.052, t0);
+        gain.gain.exponentialRampToValueAtTime(isFinalHold && i === 39 ? 0.0008 : 0.012, t0 + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.01);
+      }
+
+      var bassStep = 0.25;
+      for (var b = 0; b < bassFreqs.length; b++) {
+        var bt0 = start + b * bassStep;
+        var bDur = bassStep * 0.94;
+        var bOsc = ctx.createOscillator();
+        var bGain = ctx.createGain();
+        bOsc.type = 'triangle';
+        bOsc.frequency.setValueAtTime(bassFreqs[b], bt0);
+        bGain.gain.setValueAtTime(0.085, bt0);
+        bGain.gain.exponentialRampToValueAtTime(0.002, bt0 + bDur);
+        bOsc.connect(bGain);
+        bGain.connect(ctx.destination);
+        bOsc.start(bt0);
+        bOsc.stop(bt0 + bDur + 0.01);
+      }
+    }
+
     function playTone(type) {
       if (!state.sfx) return;
+      if (type === 'profit5') {
+        playVictorySong5s();
+        return;
+      }
+
       var nowMs = performance.now();
       if (nowMs - lastToneTime < 55) return;
       lastToneTime = nowMs;
@@ -878,6 +982,112 @@
         osc.stop(start + offset + n.d + 0.01);
         offset += n.d;
       }
+    }
+
+    var fwCanvas = document.getElementById('fireworksCanvas');
+    var fwCtx = fwCanvas.getContext('2d');
+    var FW_COLORS = ['#157a52', '#ffbe0b', '#fb5607', '#ff006e', '#8338ec', '#3a86ff', '#06d6a0'];
+
+    function resizeFireworksCanvas() {
+      fwCanvas.width = window.innerWidth;
+      fwCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeFireworksCanvas);
+    resizeFireworksCanvas();
+
+    function spawnFireworkBurst(x, y) {
+      var count = 28;
+      var baseColor = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+      for (var i = 0; i < count; i++) {
+        var angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+        var speed = 2.2 + Math.random() * 4.4;
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.2,
+          size: Math.random() > 0.4 ? 5 : 4,
+          color: Math.random() > 0.35 ? baseColor : FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)],
+          alpha: 1,
+          decay: 0.016 + Math.random() * 0.012
+        });
+      }
+    }
+
+    function stepFireworks() {
+      fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+      for (var i = particles.length - 1; i >= 0; i--) {
+        var p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.09;
+        p.vx *= 0.985;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        fwCtx.globalAlpha = Math.max(0, p.alpha);
+        fwCtx.fillStyle = p.color;
+        fwCtx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+      }
+      fwCtx.globalAlpha = 1;
+
+      if (particles.length > 0 || isCelebrating) {
+        fireworksRaf = requestAnimationFrame(stepFireworks);
+      } else {
+        fireworksRaf = null;
+      }
+    }
+
+    function triggerProfitCelebration(symbol, profitPct, salePnl) {
+      clearTimeout(celebrationTimer);
+      clearInterval(dancePoseInterval);
+      clearInterval(fireworkBurstInterval);
+
+      isCelebrating = true;
+      dancePoseToggle = false;
+
+      var spriteBox = document.getElementById('heroSpriteBox');
+      spriteBox.classList.remove('bobbing');
+      spriteBox.classList.add('dancing');
+      renderHeroSprite(currentHeroLevel, true);
+
+      dancePoseInterval = setInterval(function() {
+        dancePoseToggle = !dancePoseToggle;
+        renderHeroSprite(currentHeroLevel, dancePoseToggle);
+      }, 250);
+
+      var launchRandomBurst = function() {
+        var w = fwCanvas.width || window.innerWidth;
+        var h = fwCanvas.height || window.innerHeight;
+        var bx = w * (0.18 + Math.random() * 0.64);
+        var by = h * (0.14 + Math.random() * 0.42);
+        spawnFireworkBurst(bx, by);
+        if (!fireworksRaf) {
+          fireworksRaf = requestAnimationFrame(stepFireworks);
+        }
+      };
+
+      launchRandomBurst();
+      setTimeout(launchRandomBurst, 220);
+      fireworkBurstInterval = setInterval(launchRandomBurst, 550);
+
+      playTone('profit5');
+      showToast(
+        'BIG WIN! +' + profitPct.toFixed(1) + '% ON ' + symbol + ' (+$' + salePnl.toFixed(2) + ')',
+        'levelup'
+      );
+
+      celebrationTimer = setTimeout(function() {
+        isCelebrating = false;
+        clearInterval(dancePoseInterval);
+        clearInterval(fireworkBurstInterval);
+        spriteBox.classList.remove('dancing');
+        spriteBox.classList.add('bobbing');
+        renderHeroSprite(currentHeroLevel, false);
+      }, 5000);
     }
 
     function loadState() {
@@ -915,10 +1125,11 @@
       clearTimeout(toast._timer);
       toast._timer = setTimeout(function() {
         toast.classList.remove('show');
-      }, 3000);
+      }, 3600);
     }
 
-    function renderHeroSprite(level) {
+    function renderHeroSprite(level, victoryPose) {
+      currentHeroLevel = level;
       var tier = Math.max(0, level - 1);
       var armorPalette = [
         { main: '#7b8cde', shade: '#5262b5', helm: '#9aa8f0', tintBg: '#ffffff' },
@@ -931,15 +1142,25 @@
       var pal = armorPalette[Math.min(tier, armorPalette.length - 1)];
       var bladeLen = Math.min(18, 6 + tier * 2.5);
       var bladeWidth = tier >= 3 ? 3 : 2;
-      var bladeTopY = 12 - bladeLen;
+      var armOffset = victoryPose ? -3 : 0;
+      var bladeTopY = (12 + armOffset) - bladeLen;
       var guardHalf = Math.min(4.5, 2 + tier * 0.5);
-      var bladeColor = tier >= 4 ? '#ffbe0b' : (tier >= 2 ? '#e0fbfc' : '#cbd5e1');
-      var bladeEdge = tier >= 4 ? '#fb5607' : '#ffffff';
+      var bladeColor = victoryPose ? '#ffbe0b' : (tier >= 4 ? '#ffbe0b' : (tier >= 2 ? '#e0fbfc' : '#cbd5e1'));
+      var bladeEdge = victoryPose ? '#ffffff' : (tier >= 4 ? '#fb5607' : '#ffffff');
 
-      document.getElementById('heroSpriteBox').style.backgroundColor = pal.tintBg;
+      if (!isCelebrating) {
+        document.getElementById('heroSpriteBox').style.backgroundColor = pal.tintBg;
+      }
       var wTag = document.getElementById('weaponTag');
       wTag.textContent = WEAPON_NAMES[Math.min(tier, WEAPON_NAMES.length - 1)];
       wTag.style.backgroundColor = tier >= 2 ? pal.shade : '#1e1b2e';
+
+      var eyesHtml = victoryPose
+        ? '<rect x="7" y="5" width="1" height="1" fill="#1e1b2e" /><rect x="11" y="5" width="1" height="1" fill="#1e1b2e" />' +
+          '<rect x="8" y="7" width="3" height="1" fill="#a61c4c" />'
+        : '<rect x="7" y="5" width="1" height="2" fill="#1e1b2e" /><rect x="11" y="5" width="1" height="2" fill="#1e1b2e" />';
+
+      var leftArmY = victoryPose ? 6 : 9;
 
       var svgHtml =
         '<svg width="46" height="46" viewBox="0 -6 24 24" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">' +
@@ -950,15 +1171,14 @@
         '<rect x="5" y="12" width="8" height="2" fill="' + pal.shade + '" />' +
         '<rect x="5" y="11" width="8" height="1" fill="#1e1b2e" />' +
         '<rect x="8" y="11" width="2" height="1" fill="#ffd166" />' +
-        '<rect x="3" y="9" width="2" height="4" fill="' + pal.shade + '" />' +
+        '<rect x="3" y="' + leftArmY + '" width="2" height="4" fill="' + pal.shade + '" />' +
         '<rect x="5" y="3" width="8" height="6" fill="#ffddb3" />' +
         '<rect x="4" y="2" width="10" height="2" fill="' + pal.helm + '" />' +
         '<rect x="5" y="1" width="8" height="1" fill="' + pal.main + '" />' +
-        '<rect x="7" y="5" width="1" height="2" fill="#1e1b2e" />' +
-        '<rect x="11" y="5" width="1" height="2" fill="#1e1b2e" />' +
-        '<rect x="13" y="9" width="3" height="3" fill="' + pal.main + '" />' +
-        '<rect x="16" y="11" width="2" height="2" fill="#6b4423" />' +
-        '<rect x="' + (17 - guardHalf) + '" y="10" width="' + (guardHalf * 2) + '" height="1.5" fill="#ffd166" />' +
+        eyesHtml +
+        '<rect x="13" y="' + (9 + armOffset) + '" width="3" height="3" fill="' + pal.main + '" />' +
+        '<rect x="16" y="' + (11 + armOffset) + '" width="2" height="2" fill="#6b4423" />' +
+        '<rect x="' + (17 - guardHalf) + '" y="' + (10 + armOffset) + '" width="' + (guardHalf * 2) + '" height="1.5" fill="#ffd166" />' +
         '<rect x="' + (17 - bladeWidth / 2) + '" y="' + bladeTopY + '" width="' + bladeWidth + '" height="' + bladeLen + '" fill="' + bladeColor + '" />' +
         '<rect x="' + (17 - bladeWidth / 2) + '" y="' + bladeTopY + '" width="1" height="' + bladeLen + '" fill="' + bladeEdge + '" />' +
         '<rect x="16.5" y="' + (bladeTopY - 1) + '" width="1" height="1" fill="' + bladeEdge + '" />' +
@@ -1031,12 +1251,14 @@
       document.getElementById('levelSub').textContent =
         (totalReturnPct >= 0 ? '+' : '') + totalReturnPct.toFixed(1) + '% / +' + nextThreshold + '% NEXT LV';
 
-      renderHeroSprite(level);
+      renderHeroSprite(level, isCelebrating ? dancePoseToggle : false);
 
       if (checkLevelDelta && level !== state.lastLevel) {
         if (level > state.lastLevel) {
-          playTone('levelup');
-          showToast('LEVEL UP! LV.' + level + ' ' + rankName, 'levelup');
+          if (!isCelebrating) {
+            playTone('levelup');
+            showToast('LEVEL UP! LV.' + level + ' ' + rankName, 'levelup');
+          }
         } else {
           playTone('leveldown');
           showToast('LEVEL DOWN TO LV.' + level + ' ' + rankName, 'leveldown');
@@ -1204,7 +1426,7 @@
       return list;
     }
 
-        function renderMonthlyStats() {
+    function renderMonthlyStats() {
       var monthlyListEl = document.getElementById('monthlyList');
       var startTagEl = document.getElementById('monthStartTag');
       if (!monthlyListEl) return;
@@ -1270,8 +1492,6 @@
 
       monthlyListEl.innerHTML = html;
     }
-
-    
 
     function renderLists() {
       var recentHoldEl = document.getElementById('recentHoldList');
@@ -1527,7 +1747,11 @@
         return;
       }
 
+      var sellCost = item.buyPrice * sellShares;
       var sellProceeds = sellPrice * sellShares;
+      var salePnl = sellProceeds - sellCost;
+      var profitPct = sellCost > 0 ? (salePnl / sellCost) * 100 : 0;
+
       state.sold.unshift({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
         symbol: item.symbol,
@@ -1547,10 +1771,17 @@
 
       adjustCash(sellProceeds);
       document.getElementById('sellModal').classList.remove('open');
-      playTone('sell');
-      updateDashboard(true);
-      renderLists();
-      showToast('SOLD ' + sellShares + ' ' + item.symbol + ' (+$' + sellProceeds.toFixed(2) + ' CASH)');
+
+      if (profitPct >= 5) {
+        triggerProfitCelebration(item.symbol, profitPct, salePnl);
+        updateDashboard(true);
+        renderLists();
+      } else {
+        playTone('sell');
+        updateDashboard(true);
+        renderLists();
+        showToast('SOLD ' + sellShares + ' ' + item.symbol + ' (+$' + sellProceeds.toFixed(2) + ' CASH)');
+      }
     }
 
     window.deleteHolding = function(id) {
