@@ -363,7 +363,7 @@
       font-size: 7.5px;
     }
 
-    /* Mini-tabs by month:year inside SOLD LOG */
+    /* Mini-tabs by month:year inside SOLD LOG & MONTHLY */
     .sold-subtabs {
       display: flex;
       gap: 6px;
@@ -394,6 +394,10 @@
       background: var(--pastel-peach);
       transform: translate(-1px, -1px);
       box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .subtab-btn.month-subtab.active {
+      background: var(--pastel-sky);
     }
 
     .subtab-count {
@@ -812,6 +816,7 @@
           <h2 class="panel-title">MONTHLY P&amp;L</h2>
           <span id="monthStartTag" class="pill-tag">SINCE: --</span>
         </div>
+        <div id="monthlyMonthTabs" class="sold-subtabs"></div>
         <div id="monthlyList"></div>
       </div>
     </section>
@@ -909,6 +914,7 @@
     var state = { holdings: [], sold: [], sfx: true, grid: true, lastLevel: 1, startMonth: '', cashInHand: 0 };
     var activeSellId = null;
     var activeSoldMonthYear = '';
+    var activeMonthlyMonthYear = '';
     var searchTimer = null;
     var sharedAudioCtx = null;
     var lastToneTime = 0;
@@ -1614,6 +1620,15 @@
       return nowYm[1] + ':' + nowYm[0];
     }
 
+    function ymToMonthYearKey(ym) {
+      var parts = String(ym || '').split('-');
+      if (parts.length === 2 && parts[0].length === 4) {
+        return parts[1] + ':' + parts[0];
+      }
+      var nowYm = new Date().toISOString().slice(0, 7).split('-');
+      return nowYm[1] + ':' + nowYm[0];
+    }
+
     function compareMonthYearDesc(a, b) {
       var pa = a.split(':');
       var pb = b.split(':');
@@ -1628,6 +1643,12 @@
       playTone('tab');
       activeSoldMonthYear = myKey;
       renderLists();
+    };
+
+    window.selectMonthlyMonthTab = function(myKey) {
+      playTone('tab');
+      activeMonthlyMonthYear = myKey;
+      renderMonthlyStats();
     };
 
     var MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -1681,9 +1702,10 @@
     }
 
     function renderMonthlyStats() {
+      var monthlyTabsEl = document.getElementById('monthlyMonthTabs');
       var monthlyListEl = document.getElementById('monthlyList');
       var startTagEl = document.getElementById('monthStartTag');
-      if (!monthlyListEl) return;
+      if (!monthlyListEl || !monthlyTabsEl) return;
 
       var startYm = getJournalStartMonth();
       var currentYm = new Date().toISOString().slice(0, 7);
@@ -1717,34 +1739,75 @@
       }
 
       var months = buildMonthSequence(startYm, maxYm);
-      var html = '';
+      var monthEntries = [];
+      var byMonthYear = {};
+      var monthKeysDesc = [];
+
       for (var k = 0; k < months.length; k++) {
         var ym = months[k];
+        var myKey = ymToMonthYearKey(ym);
         var b = buckets[ym] || { cost: 0, proceeds: 0, trades: 0 };
         var pnl = b.proceeds - b.cost;
         var pct = totalPortfolioBase > 0 ? (pnl / totalPortfolioBase) * 100 : 0;
         var isGain = pnl >= 0;
-        var badgeClass = b.trades === 0 ? 'badge-setup' : (isGain ? 'badge-gain' : 'badge-loss');
-        var pnlClass = b.trades === 0 ? '' : (isGain ? 'pnl-pos' : 'pnl-neg');
-
-        html +=
-          '<div class="item-card">' +
-            '<div class="item-top">' +
-              '<span class="item-ticker">M' + (k + 1) + ' - ' + formatMonthLabel(ym) + '</span>' +
-              '<span class="item-badge ' + badgeClass + '">' +
-                (pct > 0 ? '+ ' : (pct < 0 ? '- ' : '')) + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%' +
-              '</span>' +
-            '</div>' +
-            '<div class="item-meta">' +
-              'REALIZED P&amp;L: <strong class="' + pnlClass + '">' +
-                (pnl >= 0 ? '+$' : '-$') + Math.abs(pnl).toFixed(2) +
-              '</strong>' +
-              (b.trades === 0 ? '<br><span class="item-date">No closed trades this month</span>' : '') +
-            '</div>' +
-          '</div>';
+        var entry = {
+          indexNum: k + 1,
+          ym: ym,
+          myKey: myKey,
+          trades: b.trades,
+          pnl: pnl,
+          pct: pct,
+          isGain: isGain
+        };
+        monthEntries.push(entry);
+        byMonthYear[myKey] = entry;
+        monthKeysDesc.push(myKey);
       }
 
-      monthlyListEl.innerHTML = html;
+      monthKeysDesc.sort(compareMonthYearDesc);
+
+      if (!activeMonthlyMonthYear || !byMonthYear[activeMonthlyMonthYear]) {
+        activeMonthlyMonthYear = monthKeysDesc[0] || ymToMonthYearKey(maxYm);
+      }
+
+      var tabsHtml = '';
+      for (var tIdx = 0; tIdx < monthKeysDesc.length; tIdx++) {
+        var keyName = monthKeysDesc[tIdx];
+        var mEntry = byMonthYear[keyName];
+        var isSelected = keyName === activeMonthlyMonthYear;
+        tabsHtml +=
+          '<button type="button" class="subtab-btn month-subtab ' + (isSelected ? 'active' : '') + '" onclick="selectMonthlyMonthTab(\'' + keyName + '\')">' +
+            '<span>' + keyName + '</span>' +
+            '<span class="subtab-count">' + (mEntry.pct >= 0 ? '+' : '') + mEntry.pct.toFixed(1) + '%</span>' +
+          '</button>';
+      }
+      monthlyTabsEl.innerHTML = tabsHtml;
+
+      var activeEntry = byMonthYear[activeMonthlyMonthYear];
+      if (!activeEntry) {
+        monthlyListEl.innerHTML = '<div class="helper-hint" style="text-align:center; padding:12px 0;">No monthly records available yet.</div>';
+        return;
+      }
+
+      var badgeClass = activeEntry.trades === 0 ? 'badge-setup' : (activeEntry.isGain ? 'badge-gain' : 'badge-loss');
+      var pnlClass = activeEntry.trades === 0 ? '' : (activeEntry.isGain ? 'pnl-pos' : 'pnl-neg');
+
+      monthlyListEl.innerHTML =
+        '<div class="item-card">' +
+          '<div class="item-top">' +
+            '<span class="item-ticker">M' + activeEntry.indexNum + ' - ' + formatMonthLabel(activeEntry.ym) + '</span>' +
+            '<span class="item-badge ' + badgeClass + '">' +
+              (activeEntry.pct > 0 ? '+ ' : (activeEntry.pct < 0 ? '- ' : '')) +
+              (activeEntry.pct >= 0 ? '+' : '') + activeEntry.pct.toFixed(1) + '%' +
+            '</span>' +
+          '</div>' +
+          '<div class="item-meta">' +
+            'REALIZED P&amp;L: <strong class="' + pnlClass + '">' +
+              (activeEntry.pnl >= 0 ? '+$' : '-$') + Math.abs(activeEntry.pnl).toFixed(2) +
+            '</strong>' +
+            (activeEntry.trades === 0 ? '<br><span class="item-date">No closed trades this month</span>' : '') +
+          '</div>' +
+        '</div>';
     }
 
     function renderLists() {
@@ -2043,6 +2106,7 @@
       var soldDateStr = new Date().toISOString().slice(0, 10);
 
       activeSoldMonthYear = getSoldMonthYearKey(soldDateStr);
+      activeMonthlyMonthYear = getSoldMonthYearKey(soldDateStr);
 
       state.sold.unshift({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
@@ -2172,6 +2236,7 @@
       document.getElementById('cashModal').classList.remove('open');
       playTone('buy');
       updateDashboard(true);
+      renderMonthlyStats();
       showToast('CASH IN HAND UPDATED: ' + (state.cashInHand < 0 ? '-$' : '$') + Math.abs(state.cashInHand).toFixed(2));
     });
 
