@@ -363,6 +363,47 @@
       font-size: 7.5px;
     }
 
+    /* Mini-tabs by month:year inside SOLD LOG */
+    .sold-subtabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      scrollbar-width: thin;
+    }
+
+    .subtab-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      padding: 7px 9px;
+      border: 2px solid var(--ink);
+      border-radius: 9px;
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--ink);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .subtab-btn.active {
+      background: var(--pastel-peach);
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .subtab-count {
+      background: var(--pastel-lemon);
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      padding: 1px 4px;
+      font-size: 7px;
+    }
+
     .panel-card {
       background: var(--bg-card);
       border: 3px solid var(--ink);
@@ -760,6 +801,7 @@
           <h2 class="panel-title">CLOSED TRADES</h2>
           <span id="closedSummaryTag" class="pill-tag">+30% = +1 LV</span>
         </div>
+        <div id="soldMonthTabs" class="sold-subtabs"></div>
         <div id="soldList"></div>
       </div>
     </section>
@@ -866,6 +908,7 @@
 
     var state = { holdings: [], sold: [], sfx: true, grid: true, lastLevel: 1, startMonth: '', cashInHand: 0 };
     var activeSellId = null;
+    var activeSoldMonthYear = '';
     var searchTimer = null;
     var sharedAudioCtx = null;
     var lastToneTime = 0;
@@ -895,7 +938,6 @@
       return sharedAudioCtx;
     }
 
-    // 5.00-second non-stop dual-oscillator 8-bit victory fanfare (>= 5% profit sell)
     function playVictorySong5s() {
       if (!state.sfx) return;
       var ctx = getAudioCtx();
@@ -953,7 +995,6 @@
       }
     }
 
-    // 4.00-second grand 8-bit level-up fanfare (Lead + Harmony + Bass)
     function playLevelUpSong4s() {
       if (!state.sfx) return;
       var ctx = getAudioCtx();
@@ -1067,7 +1108,6 @@
       }
     }
 
-    // 8-bit Pixel Fireworks + Pastel Blossoms Engine
     var fwCanvas = document.getElementById('fireworksCanvas');
     var fwCtx = fwCanvas.getContext('2d');
     var FW_COLORS = ['#157a52', '#ffbe0b', '#fb5607', '#ff006e', '#8338ec', '#3a86ff', '#06d6a0'];
@@ -1563,6 +1603,33 @@
       return grouped;
     }
 
+    function getSoldMonthYearKey(dateStr) {
+      if (dateStr && dateStr.length >= 7) {
+        var parts = dateStr.slice(0, 7).split('-');
+        if (parts.length === 2 && parts[0].length === 4) {
+          return parts[1] + ':' + parts[0];
+        }
+      }
+      var nowYm = new Date().toISOString().slice(0, 7).split('-');
+      return nowYm[1] + ':' + nowYm[0];
+    }
+
+    function compareMonthYearDesc(a, b) {
+      var pa = a.split(':');
+      var pb = b.split(':');
+      var sortA = pa[1] + '-' + pa[0];
+      var sortB = pb[1] + '-' + pb[0];
+      if (sortA > sortB) return -1;
+      if (sortA < sortB) return 1;
+      return 0;
+    }
+
+    window.selectSoldMonthTab = function(myKey) {
+      playTone('tab');
+      activeSoldMonthYear = myKey;
+      renderLists();
+    };
+
     var MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
     function formatMonthLabel(ym) {
@@ -1683,6 +1750,7 @@
     function renderLists() {
       var recentHoldEl = document.getElementById('recentHoldList');
       var fullHoldEl = document.getElementById('fullHoldList');
+      var soldTabsEl = document.getElementById('soldMonthTabs');
       var soldListEl = document.getElementById('soldList');
 
       var openCapital = 0;
@@ -1708,12 +1776,46 @@
       }
 
       if (state.sold.length === 0) {
+        soldTabsEl.innerHTML = '';
+        activeSoldMonthYear = '';
         soldListEl.innerHTML = '<div class="helper-hint" style="text-align:center; padding:12px 0;">No closed trades yet. Sell a holding to track % gain/loss!</div>';
       } else {
         var combinedSold = getCombinedSoldLog();
+        var byMonthYear = {};
+        var monthKeys = [];
+
+        for (var c = 0; c < combinedSold.length; c++) {
+          var trade = combinedSold[c];
+          var myKey = getSoldMonthYearKey(trade.soldDate);
+          if (!byMonthYear[myKey]) {
+            byMonthYear[myKey] = [];
+            monthKeys.push(myKey);
+          }
+          byMonthYear[myKey].push(trade);
+        }
+
+        monthKeys.sort(compareMonthYearDesc);
+
+        if (!activeSoldMonthYear || !byMonthYear[activeSoldMonthYear]) {
+          activeSoldMonthYear = monthKeys[0];
+        }
+
+        var tabsHtml = '';
+        for (var mIdx = 0; mIdx < monthKeys.length; mIdx++) {
+          var keyName = monthKeys[mIdx];
+          var isSelected = keyName === activeSoldMonthYear;
+          tabsHtml +=
+            '<button type="button" class="subtab-btn ' + (isSelected ? 'active' : '') + '" onclick="selectSoldMonthTab(\'' + keyName + '\')">' +
+              '<span>' + keyName + '</span>' +
+              '<span class="subtab-count">' + byMonthYear[keyName].length + '</span>' +
+            '</button>';
+        }
+        soldTabsEl.innerHTML = tabsHtml;
+
+        var visibleTrades = byMonthYear[activeSoldMonthYear] || [];
         var soldHtml = '';
-        for (var k = 0; k < combinedSold.length; k++) {
-          var s = combinedSold[k];
+        for (var k = 0; k < visibleTrades.length; k++) {
+          var s = visibleTrades[k];
           var buyTot = s.buyPrice * s.shares;
           var sellTot = s.sellPrice * s.shares;
           var pnl = sellTot - buyTot;
@@ -1938,6 +2040,9 @@
       var sellProceeds = sellPrice * sellShares;
       var salePnl = sellProceeds - sellCost;
       var profitPct = sellCost > 0 ? (salePnl / sellCost) * 100 : 0;
+      var soldDateStr = new Date().toISOString().slice(0, 10);
+
+      activeSoldMonthYear = getSoldMonthYearKey(soldDateStr);
 
       state.sold.unshift({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
@@ -1946,7 +2051,7 @@
         sellPrice: sellPrice,
         shares: sellShares,
         buyDate: item.buyDate || '',
-        soldDate: new Date().toISOString().slice(0, 10)
+        soldDate: soldDateStr
       });
 
       var remaining = Number((item.shares - sellShares).toFixed(6));
@@ -2073,102 +2178,4 @@
     document.getElementById('tabBuy').addEventListener('click', function() { switchTab('Buy'); });
     document.getElementById('tabHold').addEventListener('click', function() { switchTab('Hold'); });
     document.getElementById('tabSold').addEventListener('click', function() { switchTab('Sold'); });
-    document.getElementById('tabMonth').addEventListener('click', function() { switchTab('Month'); });
-    document.getElementById('viewAllHoldBtn').addEventListener('click', function() { switchTab('Hold'); });
-
-    var stockInputEl = document.getElementById('stockInput');
-    var acListEl = document.getElementById('acList');
-
-    stockInputEl.addEventListener('input', function(e) { handleStockSearch(e.target.value); });
-    stockInputEl.addEventListener('blur', function() {
-      setTimeout(function() { acListEl.classList.remove('open'); }, 150);
-    });
-    stockInputEl.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter') { acListEl.classList.remove('open'); }
-    });
-    document.getElementById('buyPrice').addEventListener('focus', function() { acListEl.classList.remove('open'); });
-    document.getElementById('buyShares').addEventListener('focus', function() { acListEl.classList.remove('open'); });
-
-    document.addEventListener('click', function(e) {
-      if (!e.target.closest('.field-group')) document.getElementById('acList').classList.remove('open');
-    });
-
-    document.getElementById('buyPrice').addEventListener('input', updateBuyTotal);
-    document.getElementById('buyShares').addEventListener('input', updateBuyTotal);
-    document.getElementById('addBuyBtn').addEventListener('click', addBuyEntry);
-
-    document.getElementById('closeSellModal').addEventListener('click', function() {
-      playTone('tab');
-      document.getElementById('sellModal').classList.remove('open');
-    });
-    document.getElementById('sellPrice').addEventListener('input', updateSellPreview);
-    document.getElementById('sellShares').addEventListener('input', updateSellPreview);
-    document.getElementById('maxSharesBtn').addEventListener('click', function() {
-      playTone('tab');
-      for (var i = 0; i < state.holdings.length; i++) {
-        if (state.holdings[i].id === activeSellId) {
-          document.getElementById('sellShares').value = state.holdings[i].shares;
-          updateSellPreview();
-          break;
-        }
-      }
-    });
-    document.getElementById('confirmSellBtn').addEventListener('click', confirmSell);
-
-    document.getElementById('exportJsonBtn').addEventListener('click', function() {
-      playTone('tab');
-      var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'tradequest-backup-' + new Date().toISOString().slice(0, 10) + '.json';
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    document.getElementById('importJsonInput').addEventListener('change', function(e) {
-      var file = e.target.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function(ev) {
-        try {
-          var imported = JSON.parse(ev.target.result);
-          if (Array.isArray(imported.holdings) && Array.isArray(imported.sold)) {
-            state.holdings = imported.holdings;
-            state.sold = imported.sold;
-            state.cashInHand = Number(imported.cashInHand) || 0;
-            updateDashboard(false);
-            renderLists();
-            document.getElementById('memModal').classList.remove('open');
-            playTone('buy');
-            showToast('SAVE FILE LOADED!');
-          }
-        } catch (err) {
-          showToast('INVALID BACKUP FILE');
-        }
-      };
-      reader.readAsText(file);
-    });
-
-    document.getElementById('resetDataBtn').addEventListener('click', function() {
-      playTone('leveldown');
-      state.holdings = [];
-      state.sold = [];
-      state.cashInHand = 0;
-      state.lastLevel = 1;
-      saveState();
-      updateDashboard(false);
-      renderLists();
-      document.getElementById('memModal').classList.remove('open');
-      showToast('JOURNAL RESET TO LV.1');
-    });
-
-    updateDashboard(false);
-    renderLists();
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(function() {});
-    }
-  </script>
-</body>
-</html>
+    document.getElementById('tabMonth').addEvent
