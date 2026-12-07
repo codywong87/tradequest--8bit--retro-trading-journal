@@ -2178,4 +2178,102 @@
     document.getElementById('tabBuy').addEventListener('click', function() { switchTab('Buy'); });
     document.getElementById('tabHold').addEventListener('click', function() { switchTab('Hold'); });
     document.getElementById('tabSold').addEventListener('click', function() { switchTab('Sold'); });
-    document.getElementById('tabMonth').addEvent
+    document.getElementById('tabMonth').addEventListener('click', function() { switchTab('Month'); });
+    document.getElementById('viewAllHoldBtn').addEventListener('click', function() { switchTab('Hold'); });
+
+    var stockInputEl = document.getElementById('stockInput');
+    var acListEl = document.getElementById('acList');
+
+    stockInputEl.addEventListener('input', function(e) { handleStockSearch(e.target.value); });
+    stockInputEl.addEventListener('blur', function() {
+      setTimeout(function() { acListEl.classList.remove('open'); }, 150);
+    });
+    stockInputEl.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') { acListEl.classList.remove('open'); }
+    });
+    document.getElementById('buyPrice').addEventListener('focus', function() { acListEl.classList.remove('open'); });
+    document.getElementById('buyShares').addEventListener('focus', function() { acListEl.classList.remove('open'); });
+
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.field-group')) document.getElementById('acList').classList.remove('open');
+    });
+
+    document.getElementById('buyPrice').addEventListener('input', updateBuyTotal);
+    document.getElementById('buyShares').addEventListener('input', updateBuyTotal);
+    document.getElementById('addBuyBtn').addEventListener('click', addBuyEntry);
+
+    document.getElementById('closeSellModal').addEventListener('click', function() {
+      playTone('tab');
+      document.getElementById('sellModal').classList.remove('open');
+    });
+    document.getElementById('sellPrice').addEventListener('input', updateSellPreview);
+    document.getElementById('sellShares').addEventListener('input', updateSellPreview);
+    document.getElementById('maxSharesBtn').addEventListener('click', function() {
+      playTone('tab');
+      for (var i = 0; i < state.holdings.length; i++) {
+        if (state.holdings[i].id === activeSellId) {
+          document.getElementById('sellShares').value = state.holdings[i].shares;
+          updateSellPreview();
+          break;
+        }
+      }
+    });
+    document.getElementById('confirmSellBtn').addEventListener('click', confirmSell);
+
+    document.getElementById('exportJsonBtn').addEventListener('click', function() {
+      playTone('tab');
+      var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'tradequest-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', function(e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          var imported = JSON.parse(ev.target.result);
+          if (Array.isArray(imported.holdings) && Array.isArray(imported.sold)) {
+            state.holdings = imported.holdings;
+            state.sold = imported.sold;
+            state.cashInHand = Number(imported.cashInHand) || 0;
+            updateDashboard(false);
+            renderLists();
+            document.getElementById('memModal').classList.remove('open');
+            playTone('buy');
+            showToast('SAVE FILE LOADED!');
+          }
+        } catch (err) {
+          showToast('INVALID BACKUP FILE');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('resetDataBtn').addEventListener('click', function() {
+      playTone('leveldown');
+      state.holdings = [];
+      state.sold = [];
+      state.cashInHand = 0;
+      state.lastLevel = 1;
+      saveState();
+      updateDashboard(false);
+      renderLists();
+      document.getElementById('memModal').classList.remove('open');
+      showToast('JOURNAL RESET TO LV.1');
+    });
+
+    updateDashboard(false);
+    renderLists();
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(function() {});
+    }
+  </script>
+</body>
+</html>
