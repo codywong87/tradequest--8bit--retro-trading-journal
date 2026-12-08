@@ -303,14 +303,20 @@
       border: 2.5px solid var(--ink);
       border-radius: 12px;
       padding: 8px 12px;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
       box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .cash-bar.calc-bar {
+      margin-bottom: 12px;
     }
 
     .cash-info {
       display: flex;
       flex-direction: column;
       gap: 3px;
+      min-width: 0;
+      flex: 1;
     }
 
     .cash-main {
@@ -321,6 +327,60 @@
     .cash-sub {
       font-size: 15px;
       color: var(--ink-muted);
+    }
+
+    .calc-inputs-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 16px;
+      color: var(--ink-muted);
+    }
+
+    .calc-inline-input {
+      font-family: 'VT323', monospace;
+      font-size: 18px;
+      color: var(--ink);
+      background: var(--pastel-sky);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 1px 5px;
+      outline: none;
+      text-align: center;
+    }
+
+    .calc-inline-input.pct {
+      width: 50px;
+    }
+
+    .calc-inline-input.target {
+      width: 96px;
+    }
+
+    .calc-result-badge {
+      background: var(--pastel-mint);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 6px 8px;
+      box-shadow: 2px 2px 0 var(--ink);
+      text-align: center;
+      flex-shrink: 0;
+      min-width: 84px;
+    }
+
+    .calc-result-num {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      color: var(--pastel-mint-dark);
+      line-height: 1.35;
+    }
+
+    .calc-result-sub {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6px;
+      color: var(--ink);
+      margin-top: 2px;
     }
 
     .tab-row {
@@ -717,6 +777,22 @@
       <button id="editCashBtn" class="mini-btn mem" type="button">EDIT CASH</button>
     </div>
 
+    <div class="cash-bar calc-bar">
+      <div class="cash-info">
+        <div class="cash-main">COMPOUND GOAL CALCULATOR</div>
+        <div class="calc-inputs-line">
+          <span>+</span>
+          <input id="calcPctInput" class="calc-inline-input pct" type="number" step="any" min="0.01" value="10" aria-label="Return percentage" />
+          <span>% TO REACH $</span>
+          <input id="calcTargetInput" class="calc-inline-input target" type="number" step="any" min="1" value="1000000" aria-label="Target amount" />
+        </div>
+      </div>
+      <div class="calc-result-badge">
+        <div id="calcTimesVal" class="calc-result-num">--</div>
+        <div class="calc-result-sub">TIMES</div>
+      </div>
+    </div>
+
     <div class="tab-row">
       <button id="tabBuy" class="tab-btn buy active" type="button">+ BUY</button>
       <button id="tabHold" class="tab-btn hold" type="button">
@@ -911,7 +987,17 @@
       { symbol: 'QQQ', name: 'Invesco QQQ Trust' }
     ];
 
-    var state = { holdings: [], sold: [], sfx: true, grid: true, lastLevel: 1, startMonth: '', cashInHand: 0 };
+    var state = {
+      holdings: [],
+      sold: [],
+      sfx: true,
+      grid: true,
+      lastLevel: 1,
+      startMonth: '',
+      cashInHand: 0,
+      calcPct: 10,
+      calcTarget: 1000000
+    };
     var activeSellId = null;
     var activeSoldMonthYear = '';
     var activeMonthlyMonthYear = '';
@@ -1333,7 +1419,9 @@
             grid: parsed.grid !== undefined ? parsed.grid : true,
             lastLevel: parsed.lastLevel || 1,
             startMonth: parsed.startMonth || '',
-            cashInHand: Number(parsed.cashInHand) || 0
+            cashInHand: Number(parsed.cashInHand) || 0,
+            calcPct: parsed.calcPct !== undefined ? Number(parsed.calcPct) : 10,
+            calcTarget: parsed.calcTarget !== undefined ? Number(parsed.calcTarget) : 1000000
           };
         }
       } catch (e) {}
@@ -1347,6 +1435,39 @@
 
     function adjustCash(delta) {
       state.cashInHand = Number(((Number(state.cashInHand) || 0) + (Number(delta) || 0)).toFixed(6));
+    }
+
+    function updateCompoundCalc(baseOverride) {
+      var base = baseOverride;
+      if (typeof base !== 'number') {
+        var openInvested = 0;
+        for (var h = 0; h < state.holdings.length; h++) {
+          openInvested += (Number(state.holdings[h].buyPrice) || 0) * (Number(state.holdings[h].shares) || 0);
+        }
+        base = openInvested + (Number(state.cashInHand) || 0);
+      }
+
+      var pctEl = document.getElementById('calcPctInput');
+      var targetEl = document.getElementById('calcTargetInput');
+      var outEl = document.getElementById('calcTimesVal');
+      if (!pctEl || !targetEl || !outEl) return;
+
+      var pct = parseFloat(pctEl.value);
+      var target = parseFloat(targetEl.value);
+
+      if (isNaN(pct) || pct <= 0 || isNaN(target) || target <= 0 || base <= 0) {
+        outEl.textContent = '--';
+        return;
+      }
+
+      if (base >= target) {
+        outEl.textContent = '0';
+        return;
+      }
+
+      var rate = 1 + (pct / 100);
+      var times = Math.log(target / base) / Math.log(rate);
+      outEl.textContent = times >= 100 ? Math.ceil(times).toString() : times.toFixed(1);
     }
 
     function showToast(msg, variant) {
@@ -1475,6 +1596,8 @@
       document.getElementById('cashDisplayVal').textContent = (cash < 0 ? '-$' : '$') + Math.abs(cash).toFixed(2);
       document.getElementById('totalCapitalSub').textContent =
         'OPEN ($' + openInvested.toFixed(2) + ') + CASH (' + (cash < 0 ? '-$' : '$') + Math.abs(cash).toFixed(2) + ') = $' + totalPortfolioBase.toFixed(2);
+
+      updateCompoundCalc(totalPortfolioBase);
 
       document.getElementById('levelCard').classList.toggle('negative', totalReturnPct < 0);
       document.getElementById('levelTitle').textContent = 'LV.' + level + ' ' + rankName;
@@ -2189,10 +2312,26 @@
     document.body.classList.toggle('grid-on', state.grid);
     document.getElementById('sfxBtn').textContent = state.sfx ? 'SFX:ON' : 'SFX:OFF';
     document.getElementById('buyDate').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('calcPctInput').value = state.calcPct > 0 ? state.calcPct : 10;
+    document.getElementById('calcTargetInput').value = state.calcTarget > 0 ? state.calcTarget : 1000000;
     updateOnlineStatus();
 
     window.addEventListener('online', updateOnlineStatus);
     window.addEventListener('offline', updateOnlineStatus);
+
+    document.getElementById('calcPctInput').addEventListener('input', function() {
+      var v = parseFloat(this.value);
+      state.calcPct = !isNaN(v) && v > 0 ? v : 0;
+      saveState();
+      updateCompoundCalc();
+    });
+
+    document.getElementById('calcTargetInput').addEventListener('input', function() {
+      var v = parseFloat(this.value);
+      state.calcTarget = !isNaN(v) && v > 0 ? v : 0;
+      saveState();
+      updateCompoundCalc();
+    });
 
     document.getElementById('sfxBtn').addEventListener('click', function() {
       state.sfx = !state.sfx;
